@@ -3,7 +3,8 @@
 **Purpose:** take a Cwowdefu P12W from any state to a booting GSI, without a repeat of fourteen
 sessions of discovery. Do the steps in order. Every command here ran successfully on this device.
 
-For the reason behind each step, read [04-findings.md](04-findings.md).
+For the reason behind each step, read [04-findings.md](04-findings.md). If you hold none of the
+images yet, start at §3a, which says where each one comes from.
 
 ---
 
@@ -12,7 +13,7 @@ For the reason behind each step, read [04-findings.md](04-findings.md).
 | Need | Detail |
 |---|---|
 | Tools | `nix shell nixpkgs#mtkclient` and `nix shell nixpkgs#android-tools`. **Never install anything.** |
-| The preloader | `firmware/preloader_gfh.bin` (284724 B). This is the preloader of the device itself, dumped from SRAM. **It is irreplaceable, and every mtk command needs it.** |
+| The preloader | `firmware/preloader_gfh.bin` (284724 B). This is the preloader of the device itself, dumped from SRAM. **Every mtk command needs it.** To dump it again, read §3a.1. |
 | Working directory | Always the project root, so that the relative paths resolve. |
 | udev rule | It dies on every host reboot, because `/run` is tmpfs. It needs a human, because an agent cannot use sudo. |
 | Battery | More than 4.0 V. Read it with `fastboot getvar battery-voltage`. Do not trust the on-screen percentage. |
@@ -81,7 +82,7 @@ window for you.
 | Architecture | **arm64** and **A/B** (the `b` prefix) | The device is arm64 A/B with dynamic partitions. |
 | Variant | **Not the Go variant** (the `o` letter) | The Go edition ships `Launcher3Go`, which has no QuickStep, so the recents button does nothing. Use vanilla (`v`) or gapps (`g`). |
 | Filesystem | **EXT4, not EROFS** | EROFS needs kernel 5.4 or later, and this device runs 4.19.191. |
-| Android version | **13 or lower** | Android 14 and above demand a TEE-bound lockscreen key that this TEE refuses to issue, and system_server crash-loops. See [04-findings.md](04-findings.md) §4. |
+| Android version | **13 or lower** | On Android 14 the keymaster HAL failed to register, keystore2 had no KeyMint, and system_server crash-looped. The cause is not fully established. See [04-findings.md](04-findings.md) §4. |
 | Build | the **main** build, not `-vndklite` | The vndklite variant ships no `com.android.runtime.apex`, so init cannot find linkerconfig. It bootloops at once. |
 
 **VNDK is not a constraint, although `ro.vndk.version=31` suggests otherwise.** An earlier session
@@ -93,6 +94,19 @@ reject a candidate image on VNDK grounds.
 raw-written. It needs the fastbootd route in §6b, which can grow the logical partition. `super` has
 about 3.3 GB free.
 
+**Where to download.** The image that runs on this tablet is the `lineage-20-td` build by AndyYan,
+from <https://sourceforge.net/projects/andyyan-gsi/files/lineage-20-td/>:
+
+```
+lineage-20.0-20251021-UNOFFICIAL-arm64_bvS.img.gz
+997826819 B compressed  ->  2244476928 B raw
+```
+
+The `-td` suffix marks the full TrebleDroid patchset, which suits legacy devices better than the
+"light" builds. Read the letters in `arm64_bvS` as A/B (`b`), vanilla (`v`) and phh SuperUser
+(`S`). Two other GSI sources exist: the releases by phh, and the AOSP generic builds. Both work, if they
+meet the five constraints above.
+
 **Decompression.** GSIs ship as `.xz`, `.gz` or `.7z`, and sometimes they are sparse:
 
 ```bash
@@ -100,6 +114,134 @@ xz -d gsi.img.xz                                  # or gzip -d / 7z x
 file gsi.img                                      # if it says "Android sparse image":
 simg2img gsi.img gsi.raw.img
 ```
+
+---
+
+## 3a. Where each artifact comes from
+
+Sections 4 to 6 assume that you already hold these files. If you start with nothing, build or
+obtain them in this order. Every step below was verified against the artifacts on disk.
+
+| Artifact | Source |
+|---|---|
+| `firmware/preloader_gfh.bin` | Dumped from the SRAM of this device (§3a.1). **Get this first. Nothing else works without it.** |
+| `work/vendor_a_nofbe.img` | The stock vendor partition, read off the device, then edited (§3a.2) |
+| `work/vendor_boot_noavb.img` | Rebuilt from parts of this device (§3a.3) |
+| `work/bootmod/boot_goodkeys.img` | The stock `boot_a`, repacked with an `adb_keys` file (§3a.4) |
+| The GSI | Downloaded. See §3. |
+
+### 3a.1 The preloader — dump it from SRAM
+
+Automatic preloader matching works on eMMC only, so it never works on this UFS device. Every `mtk`
+command needs the preloader of this device. Extract it once, and keep it forever.
+
+```bash
+mtk plstage                                            # loads the stage2 payload into SRAM
+stage2 memread 0x200000 786432 --filename firmware/preloader_ram.bin
+```
+
+The `stage2` binary sits in the `bin` directory of the mtkclient package. The read takes about 13 s
+for 768 KB.
+
+The 768 KB dump is not the preloader. The preloader begins at the GFH header inside it:
+
+```bash
+# 1. find the GFH magic: 4d 4d 4d 01 38 00 00 00      (it is at 0xf10 on this device, not at 0)
+# 2. read a u32 little-endian length at GFH+0x20      (284724 on this device)
+# 3. carve GFH .. GFH+length into firmware/preloader_gfh.bin
+```
+
+To verify the result, use these three tests:
+
+```bash
+wc -c < firmware/preloader_gfh.bin                     # 284724
+strings firmware/preloader_gfh.bin | grep MTK_BLOADER_INFO
+strings firmware/preloader_gfh.bin | grep 'preloader_.*\.bin'   # preloader_tb8788p1_64_wifi_k419.bin
+mtk printgpt --preloader firmware/preloader_gfh.bin    # prints the GPT = full flash access
+```
+
+This procedure is reproducible. A carve of `preloader_ram.bin` at offset `0xf10` for 284724 bytes
+is byte-identical to `firmware/preloader_gfh.bin`, and `MTK_BLOADER_INFO` sits at offset 278644.
+
+### 3a.2 The base vendor image — read it off the device
+
+`vendor_a` survived the brick untouched, so the device itself is the source. Read the vendor region
+out of `super` and treat that as the base:
+
+```bash
+./scripts/mtk-read.sh 0x111400000 0x25A15000 firmware/vendor_a.img
+e2fsck -fn firmware/vendor_a.img                       # must be clean
+wc -c < firmware/vendor_a.img                          # 631328768
+```
+
+The full-flash backup in §11 also contains it. Carve `backup_full/parts/super.bin` at offset
+3577741312 for 631328768 bytes, which is `0x111400000 - 0x3c000000`.
+
+From that base, apply the two changes in §4a. The historical `vendor_a_nofbe.img` also strips FBE
+from the userdata fstab line. That change is probably unnecessary now — see
+[04-findings.md](04-findings.md) §10.
+
+### 3a.3 vendor_boot — rebuild it, because no donor exists
+
+The original brick ran `fastboot erase vendor_boot_a` and `fastboot erase vendor_boot_b`, so both
+slots were empty. No donor image exists: the TWRP trees for this board hold only dtbo, kernel and
+dtb files. Build it from parts of this device instead.
+
+Take the DTB from `boot_a`, which is the same DTB the vendor_boot needs:
+
+```bash
+unpack_bootimg --boot_img backup_full/parts/boot_a.bin --out bootparts
+```
+
+Build a vendor ramdisk that holds both fstab files at the root **and** under
+`/first_stage_ramdisk/`, plus `lib/modules` taken from the stock vendor partition. Then pack it:
+
+```bash
+mkbootimg --header_version 4   --vendor_ramdisk work/vendor_ramdisk.cpio.gz   --dtb bootparts/dtb   --vendor_cmdline "" --pagesize 4096   --vendor_boot work/vendor_boot_rebuilt.img
+```
+
+> **CAUTION: A plain cpio repack does not carry the SELinux xattrs of the ramdisk.** This is the
+> same class of error as the `debugfs write` bug in §4b. It produced a recovery shell that cannot
+> start a subprocess.
+
+The flashed `vendor_boot_noavb.img` is that image with two more edits. The `product`
+`first_stage_mount` entry is deleted, and the `system` line loses `avb=vbmeta_system` and
+`avb_keys=`.
+
+To verify a rebuilt image, unpack it and compare it against `boot_a`:
+
+```bash
+unpack_bootimg --boot_img work/vendor_boot_noavb.img --out vb
+cmp vb/dtb bootparts/dtb        # the two DTBs must be identical
+```
+
+On the working image this holds. Both DTBs are 119773 bytes and byte-identical, the page size is
+0x1000, the product name is `tb8788p1`, and the vendor ramdisk is 2145006 bytes.
+
+### 3a.4 boot_a — add adb_keys so the first boot is debuggable
+
+The stock `boot_a` is intact in the backup. Repack its ramdisk with one extra file at the root,
+named `adb_keys`, holding the public key of your host. That key is in `~/.android/adbkey.pub`.
+
+The GSI is a userdebug build, so with `adb_keys` in place the device authorizes the host
+automatically. `adb devices` then shows `device`, not `unauthorized`. This is what ended the blind
+phase of this project.
+
+Do **not** add `force_normal_boot` to the command line. The working image has none.
+
+To verify the result:
+
+```bash
+unpack_bootimg --boot_img work/bootmod/boot_goodkeys.img --out bg
+# gunzip bg/ramdisk and confirm a cpio entry named exactly "adb_keys"
+```
+
+The working image passes: the ramdisk holds an `adb_keys` entry among 462 entries, and
+`force_normal_boot` appears 0 times.
+
+> **Note:** Editing `default.prop` for `ro.secure`, `ro.adb.secure`, `ro.debuggable` or
+> `persist.sys.usb.config` achieves nothing. The GSI already sets all of them, and adbd starts from
+> `on boot`. See [05-eliminated.md](05-eliminated.md).
 
 ---
 
@@ -264,7 +406,7 @@ took 45-80 s.
 |---|---|
 | A static logo forever, no USB, no reboot | Init parked on a `wait_for_prop` or `exec_start` that has no timeout, or the unlabeled-fstab chain. |
 | The boot animation loops forever, and `sys.boot_completed` never reaches 1 | vold blocks and waits for a HAL. Read `lshal` and the AVC denials. |
-| system_server crash-loops with `KEYMINT_NOT_CONFIGURED` | The GSI is Android 14 or later. This device cannot run it. See [04-findings.md](04-findings.md) §4. |
+| system_server crash-loops with `KEYMINT_NOT_CONFIGURED` | The GSI is Android 14 or later. No Android 14 build has booted here yet. See [04-findings.md](04-findings.md) §4. |
 | The Home button restarts the UI | The `skiagl` RenderEngine aborts on a task-snapshot capture. This happens on the phh Android 12 GSI only. Set `debug.renderengine.backend=gles`. |
 | The recents button does nothing | The GSI is a Go edition, with `Launcher3Go` and no QuickStep. Use a non-Go variant. |
 | Everything is upside down | Set `primary_display_orientation` to `ORIENTATION_0`. |

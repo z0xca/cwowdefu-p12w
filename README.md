@@ -86,7 +86,7 @@ amplifier.
 | File | Question it answers |
 |---|---|
 | **[docs/STATUS.md](docs/STATUS.md)** | What is the state now, what is flashed, and how do I roll back? |
-| **[docs/06-gsi-install-runbook.md](docs/06-gsi-install-runbook.md)** | **How do I install a GSI on this tablet from zero?** |
+| **[docs/06-gsi-install-runbook.md](docs/06-gsi-install-runbook.md)** | **How do I install a GSI on this tablet from zero?** §3a covers where every image comes from, including the ones you must build. |
 | [docs/01-access.md](docs/01-access.md) | How do I reach the hardware without damage? |
 | [docs/02-device.md](docs/02-device.md) | What are the offsets, the layout, and the brick forensics? |
 | [docs/03-observability.md](docs/03-observability.md) | How do I debug a device with no adb and no serial console? |
