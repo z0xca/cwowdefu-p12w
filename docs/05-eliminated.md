@@ -45,10 +45,11 @@ anything.**
 
 ## ⚠ The backups in `backup/` are truncated
 
-`backup_all.sh`'s comma-list read pulled exactly **8,388,608 bytes from each partition's start
-offset regardless of length**. Small partitions over-ran into the next one — `backup/para.bin` bytes
-`0x80000`+ are literally `backup/expdb.bin` bytes 0+. `logs/backup_run.log` prints correct sector
-counts, so **the log looks fine while the files are wrong**.
+The bulk backup script (since deleted) used a comma-separated partition list, which pulled exactly
+**8,388,608 bytes from each partition's start offset regardless of length**. Small partitions
+over-ran into the next one — `backup/para.bin` bytes `0x80000`+ are literally `backup/expdb.bin`
+bytes 0+. `logs/backup_run.log` prints correct sector counts, so **the log looks fine while the
+files are wrong**.
 
 | | |
 |---|---|
@@ -56,8 +57,11 @@ counts, so **the log looks fine while the files are wrong**.
 | **Never read at all** | `md_udc` (now captured separately) `items` `cam_vpu1/2/3_a+b` `userdata` |
 | **Complete and trustworthy** | `boot_a_full.bin` `vendor_boot_a_verify.bin` `super.bin` `gpt.bin` `expdb_fresh*.bin` |
 
-To re-read correctly: single-partition `mtk r <name> <file>` is proven full-length, or use
-`mtk ro <offset> <length> <file>`.
+To re-read correctly, take one partition per invocation — `./scripts/mtk-read.sh <name> <file>` is
+proven full-length, or `./scripts/mtk-read.sh <offset> <length> <file>` for a raw range.
+
+This is superseded in practice by the verified full-flash backup in
+[06-gsi-install-runbook.md](06-gsi-install-runbook.md) §11, which does not have this defect.
 
 ## Search exhausted
 
@@ -73,7 +77,7 @@ long-running theories are now **disproven by direct observation on the booted de
 
 | Theory | Reality |
 |---|---|
-| "The TrustKernel TEE is broken; RPMB fails; the keymaster TA won't load" (session 6, 18a) | **False.** `init.svc.vendor.keymaster-4-1-trustkernel = running`, `init.svc.keystore2 = running`. |
+| "The TrustKernel TEE is broken; RPMB fails; the keymaster TA won't load" (session 6, 18a) | **Not the boot blocker — but NOT disproven either.** Session 13 retired this on the strength of `init.svc.vendor.keymaster-4-1-trustkernel = running`. Running is not the same as *registered*: the HAL never registers with hwservicemanager, because the TEE rejects the Root of Trust. Harmless on A12/A13, fatal on A14. See [04-findings.md](04-findings.md) §4. |
 | "hwservicemanager never becomes ready" (sessions 12-13) | **False.** `hwservicemanager.ready = true`. Vendor's `wait_for_prop` in late-fs would have cleared on its own. |
 | "No HALs can come up on this stack" | **False.** hwcomposer composites at ~21 fps; the display works. |
 | "`checkpoint=block` is the `mount_all --late` blocker" | Same root cause — checkpointing calls the `IBootControl` that was dead. |

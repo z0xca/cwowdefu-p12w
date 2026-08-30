@@ -67,25 +67,20 @@ Writing at these offsets writes into `super` where the mapper points.
 
 ---
 
-## 3. Choosing a GSI — the four hard constraints
+## 3. Choosing a GSI — the five hard constraints
 
 | Constraint | Requirement | Why |
 |---|---|---|
 | Architecture | **arm64**, **A/B** (`b` prefix) | device is arm64 A/B with dynamic partitions |
 | Variant | **NOT the "Go" variant** (`o`) | Go ships `Launcher3Go` with no QuickStep — the recents button does nothing. Use vanilla (`v`) or gapps (`g`). |
 | Filesystem | **EXT4, not EROFS** | EROFS needs kernel >= 5.4; this device is on **4.19.191** |
-| VNDK | image must provide a VNDK APEX for **v31** | `/vendor/build.prop` line 30 says `ro.vndk.version=31`; 81 processes incl. the graphics composer link against it |
+| Android version | **13 or lower** | Android 14+ demands a TEE-bound lockscreen key that this TEE will not issue, and crash-loops system_server. See [04-findings.md](04-findings.md) §4. |
+| Build | the **main** build, not `-vndklite` | The vndklite variant ships no `com.android.runtime.apex`, so init cannot find linkerconfig. It bootloops immediately. |
 
-**Verify VNDK before flashing anything** — five minutes on the downloaded file, device untouched:
-
-```bash
-debugfs -R "ls -l /system/apex" <gsi.img> | tr ' ' '\n' | grep -i vndk
-debugfs -R "ls /system/lib64"   <gsi.img> | tr ' /' '\n\n' | grep -i vndk
-```
-
-An Android 12 GSI satisfies v31 via `com.android.vndk.current.apex` (its "current" *is* v31).
-A newer GSI must ship an explicit older-VNDK APEX. **Some builds do, some don't** — a TrebleDroid
-Android 15 image checked here shipped none. Do not assume; check.
+**VNDK is not a constraint, despite what `ro.vndk.version=31` suggests.** An earlier session
+concluded that a GSI without a VNDK v31 APEX could not work here. That was **wrong**: Android 14
+booted to a working framework with no VNDK APEX at all, serving 54 HALs. Do not reject a candidate
+image on VNDK grounds.
 
 **Size:** `system_a` is `0x90b3a000` = 2427691008 B. A larger image **cannot** be raw-written — it
 needs the fastbootd route (§6b) which can grow the logical partition. `super` has ~3.3 GB free.
@@ -104,13 +99,18 @@ simg2img gsi.img gsi.raw.img
 
 Start from a **known-good** vendor image. Current best: `work/vendor_or0.img`.
 
-### 4a. The three changes that matter
+### 4a. The two changes that matter
 
 | Change | Why |
 |---|---|
 | `/etc/fstab.mt8788` + `/etc/fstab.mt6771` must have `security.selinux = u:object_r:vendor_configs_file:s0` | **THE twelve-session bug.** Unlabeled → boot_control HAL cannot read it → vold blocks forever → system_server parks → boot animation loops. |
 | `/build.prop`: `ro.surface_flinger.primary_display_orientation=ORIENTATION_0` | Otherwise the whole UI is upside down. |
-| `/build.prop`: `debug.renderengine.backend=gles` | Under the default `skiagl`, **every screen capture aborts SurfaceFlinger** — the Home button restarts the UI in any app, and `screencap` returns 0 bytes. |
+
+**Only two changes are required.** A third — `debug.renderengine.backend=gles` — was needed on the
+phh Android 12 GSI, where the default `skiagl` backend aborted SurfaceFlinger on every screen
+capture (the Home button restarted the UI, and `screencap` returned 0 bytes). **It is not needed on
+LineageOS 20**, which runs `skiagl` with valid captures and no SurfaceFlinger restarts. Add it only
+if you actually reproduce the abort.
 
 ### 4b. Editing an image offline — the ONLY safe way
 
@@ -128,7 +128,7 @@ debugfs -R "ea_get -f /tmp/lbl.bin /build.prop security.selinux" $IMG
 
 # edit offline
 debugfs -R "dump /build.prop /tmp/bp" $IMG
-sed -i 's|^debug.renderengine.backend=skiagl|debug.renderengine.backend=gles|' /tmp/bp
+sed -i 's|^ro.surface_flinger.primary_display_orientation=.*|ro.surface_flinger.primary_display_orientation=ORIENTATION_0|' /tmp/bp
 
 # write back + restore EVERYTHING
 debugfs -w -R "rm /build.prop" $IMG
@@ -206,6 +206,12 @@ possible. `vendor_a` lives far away at the top of `super` and is not disturbed.
 
 ## 7. Boot and verify
 
+> **CAUTION: wipe `/data` from recovery whenever you change GSI major version.** Different signing
+> keys and different settings-database schema versions both make a stale `/data` fatal. Going from
+> LineageOS 21 back to 20 crash-looped on `Can't downgrade database from version 20 to 19` until
+> `/data` was wiped, and `adb root` could not fix it surgically — LineageOS gates root adb behind a
+> Developer Options toggle that lives in `/data`.
+
 ```
 cable OUT -> press Power -> wait for logo -> plug USB ~30 s later -> hands off
 ```
@@ -245,7 +251,7 @@ A healthy boot reaches the launcher in **45-80 s**.
 |---|---|
 | Static logo forever, no USB, no reboot | Init parked on a no-timeout `wait_for_prop`/`exec_start`, or the unlabeled-fstab chain |
 | Boot animation loops forever, `sys.boot_completed` never 1 | vold blocked waiting for a HAL — check `lshal` and AVC denials |
-| Home button restarts the UI | `skiagl` backend; set `debug.renderengine.backend=gles` |
+| Home button restarts the UI | `skiagl` RenderEngine aborting on task-snapshot capture. Seen only on the phh A12 GSI; set `debug.renderengine.backend=gles`. |
 | Recents button does nothing | Go-edition GSI (`Launcher3Go`, no QuickStep). Use a non-Go variant. |
 | Everything upside down | `primary_display_orientation` should be `ORIENTATION_0` |
 
@@ -255,12 +261,18 @@ A healthy boot reaches the launcher in **45-80 s**.
 
 | Partition | Image | Offset |
 |---|---|---|
-| `vendor` | `work/vendor_or0.img` | `0x111400000` |
-| `system_a` | `work/gsi_nouv.img` | `0x3c100000` |
+| `vendor` | `work/vendor_nodeepbuf.img` (or `work/vendor_or0.img` — identical but for audio policy) | `0x111400000` |
+| `system_a` | `downloads/lineage-20.0-20251021-UNOFFICIAL-arm64_bvS.img`, **unmodified** | `0x3c100000` |
 | `boot_a` | `work/bootmod/boot_goodkeys.img` | via `mtk w boot_a` |
 | `vendor_boot_a` | `work/vendor_boot_noavb.img` | via `mtk w vendor_boot_a` |
 
-Boots to launcher unattended, survives reboot, root adb.
+Boots to launcher unattended in ~110 s, survives reboot, zero system_server crashes.
+
+**The system image needs no patching at all.** Every system-side patch this project ever made was
+compensating for the unlabeled fstab; with `vendor` correct, a stock GSI boots as shipped.
+
+Previous known-good state, kept as the rollback target: `work/gsi_nouv.img` (phh Android 12) with
+`work/vendor_or0.img`.
 
 ### Legacy patches present in these images
 
@@ -270,8 +282,9 @@ untested, so do not strip them casually. Revert **one at a time, rebooting after
 - vendor: FBE stripped from the userdata fstab line; `check`/`resize`/`reservedsize`/`checkpoint=block`
   removed; `wait_for_prop hwservicemanager.ready` and `exec_start wait_for_keymaster` commented out;
   `odsign.*` props pre-set; marker rc + `MARK_5*` probes.
-- system: GSI sepolicy patch (violates a neverallow); `exec_start update_verifier_nonencrypted`
-  commented out; `MARK_Z*` probes.
+- system: **none** — the flashed GSI is unmodified. The sepolicy patch, the commented-out
+  `update_verifier_nonencrypted` and the `MARK_Z*` probes exist only in the Android 12 rollback
+  image `work/gsi_nouv.img`.
 
 ---
 
@@ -289,15 +302,15 @@ untested, so do not strip them casually. Revert **one at a time, rebooting after
 
 ### The backup (taken 2026-08-29, session 13, verified)
 
-**Do not use the old `backup/` directory.** `backup_all.sh` used a comma-list `mtk r` which pulled a
-uniform 8,388,608 B from each partition's start regardless of length — most files are truncated and
-some contain the *next* partition's data.
+**Do not use the old `backup/` directory.** The bulk backup script that produced it (since deleted)
+used a comma-separated `mtk r` list, which pulled a uniform 8,388,608 B from each partition's start
+regardless of length — most files are truncated and some contain the *next* partition's data.
 
 The correct method is **one contiguous read**, which cannot truncate:
 
 ```bash
 mtk ro 0x0 0x1bc000000 backup_full/flash_0_to_userdata.bin --preloader firmware/preloader_gfh.bin
-./carve-backup.sh          # splits the blob into backup_full/parts/<name>.bin using the GPT
+./scripts/carve-backup.sh          # splits the blob into backup_full/parts/<name>.bin using the GPT
 ```
 
 `0x1bc000000` = 7,449,083,904 B is where `userdata` begins, so the blob contains **everything except

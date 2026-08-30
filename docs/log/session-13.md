@@ -1,8 +1,10 @@
 # Log — session 13 (2026-08-29): SOLVED. The tablet boots.
 
-**Validity: CURRENT.** Distilled results live in [../STATUS.md](../STATUS.md) and
-[../04-findings.md](../04-findings.md). This file is the narrative — including the wrong turns,
-which cost more time than the fixes.
+**Validity: HIGH, ONE CORRECTION.** The root cause here is correct and final. Its retirement of
+"the TEE is broken" was **premature** — session 14 reinstated it, because a service being `running`
+is not the same as a service having registered with hwservicemanager. See
+[../04-findings.md](../04-findings.md) §4. Everything else stands. This file is the narrative,
+including the wrong turns, which cost more time than the fixes.
 
 ---
 

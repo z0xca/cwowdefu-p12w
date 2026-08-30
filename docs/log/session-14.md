@@ -1,7 +1,8 @@
 # Log — session 14 (2026-08-30): Android 14 ruled out, LineageOS 20 lands
 
 **Validity: CURRENT.** Distilled results in [../STATUS.md](../STATUS.md) and
-[../04-findings.md](../04-findings.md) §8-9.
+[../04-findings.md](../04-findings.md) §4 (the Android 14 ceiling) and §5 (why the VNDK
+reasoning that preceded it was wrong).
 
 ---
 

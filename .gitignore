@@ -1,4 +1,4 @@
-# ---- Disk images and raw dumps: 47+ GB, never in git ----
+# ---- Disk images and raw dumps: ~58 GB, never in git ----
 *.img
 *.bin
 *.img.xz

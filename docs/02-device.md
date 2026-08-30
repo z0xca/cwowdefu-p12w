@@ -5,8 +5,9 @@
 | | |
 |---|---|
 | Model | Cwowdefu P12W (ASIN X003RJF9TJ), serial `P11WAMZ230800161` |
-| SoC | MediaTek MT8183, platform string `mt6771`, HW code 0x788 |
+| SoC | MediaTek **MT8183** (`ro.soc.model`, `/proc/cpuinfo`), 8 cores, HW code 0x788 |
 | Board | `tb8788p1_64_wifi_k419` |
+| Name collision | `ro.board.platform=mt6771`, but **`ro.hardware=mt8788`** — see below |
 | Storage | UFS 128 GB (127959826432 B) |
 | RAM/ROM | 6 GB / 128 GB |
 | Build | `CWOWDEFU/P12W/P12W:12/SP1A.210812.016/20230818SMR2:user/release-keys` |
@@ -14,6 +15,12 @@
 | Layout | A/B slots, Virtual A/B, no `misc`, no `init_boot` |
 | Bootloader | UNLOCKED (Orange State warning) |
 | ABI | arm64-v8a, armeabi-v7a, armeabi |
+
+> **Three different chip names refer to this one device, and the difference is load-bearing.**
+> `MT8183` is the marketing/SoC name. `mt6771` is the MediaTek kernel platform family. **`mt8788` is
+> `ro.hardware`, which is what init substitutes into `fstab.${ro.hardware}`** — so the file init
+> actually reads is `/vendor/etc/fstab.mt8788`, and `fstab.mt6771` is inert. Relabelling only
+> `mt6771` therefore changed nothing, which is why the root cause survived an extra session.
 
 Original brick: the owner erased partitions in fastboot during a root attempt. No backup was taken,
 and the PC used has been wiped, so no shell history exists.
@@ -25,10 +32,23 @@ and the PC used has been wiped, so no shell history exists.
 | `0e8d:0003` | BROM |
 | `0e8d:2000` | Preloader |
 | `0e8d:2001`, `0e8d:20ff` | **KPOC charging mode** (vendor's charger gadget — *not* evidence of Android userspace) |
-| `0e8d:201c` | Fastboot / fastbootd |
+| `0e8d:201c` | **AMBIGUOUS — see below.** LK fastboot *and* booted Android adb both use it. |
 | `18d1:4ee0` | fastbootd |
 | `18d1:d001` | Recovery (adb interface, but adbd crashes — see [05-eliminated.md](05-eliminated.md)) |
 | `0e8d:e616` | Laptop's internal Bluetooth — ignore it in USB scans |
+
+> **`0e8d:201c` does not identify a mode.** LK fastboot enumerates with it (product string
+> `Android`, `is-userspace: no`), and so does a fully booted Android with adb enabled — the GSI
+> inherits MediaTek's vendor ID, and the product string becomes the GSI's own (`TrebleDroid
+> vanilla` on the current image). Reading `201c` as "the device fell back to fastboot" is wrong
+> and has cost time.
+>
+> Disambiguate by product string, or definitively:
+>
+> ```bash
+> adb devices        # a serial listed as `device`  -> booted Android
+> fastboot devices   # a serial listed             -> LK fastboot
+> ```
 
 ## Raw offsets used constantly
 
@@ -67,32 +87,37 @@ Metadata v10.2, `virtual_ab_device`, 3 metadata slots.
 
 ## Image lineage
 
-All vendor images are **631328768 B** and flash to `0x111400000`:
+All vendor images are **631328768 B** and flash to `0x111400000`. The chain below is the working
+line; the earlier debugging branches (`vendor_earlyadb*`, `vendor_marker*`, `vendor_nokmwait`,
+`vendor_nowait`) were all attempts at the wrong problem and are superseded.
 
 ```
-vendor_a_nofbe.img        clean base, FBE stripped
-  └─ vendor_earlyadb.img       (v2)
-       └─ vendor_earlyadb3.img (v3)
-            └─ vendor_marker.img → vendor_marker2.img → vendor_marker3.img
-                 └─ vendor_nokmwait.img    keymaster wait removed
-                      └─ vendor_nowait.img BOTH waits removed  ← ready to flash
+vendor_a_nofbe.img              clean base, FBE stripped, SELinux labels restored
+  └─ vendor_or0.img             + ORIENTATION_0            ← the real fix, stock audio policy
+       └─ vendor_nodeepbuf.img  + deep_buffer mixPort removed   ← CURRENTLY FLASHED
 ```
+
+`vendor_nodeepbuf.img` differs from `vendor_or0.img` only in `audio_policy_configuration.xml`. The
+change was an audio experiment that achieved nothing; either image is fine.
 
 Other key artifacts:
 
 | Path | What |
 |---|---|
-| `firmware/preloader_gfh.bin` | **THE KEY** — device's own preloader, 284724 B, required by every mtk call |
-| `firmware/gsi_a12_arm64ab.img` | **IS the patched GSI** (edited in place). Only pristine copy is the `.xz`, verified `xz -t` OK |
-| `work/gsi_earlyadb.img` | 2427691008 B, sepolicy patch + early-adb rc, currently flashed |
-| `work/bootmod/boot_goodkeys.img` | currently flashed `boot_a` |
+| `firmware/preloader_gfh.bin` | **THE KEY** — the device's own preloader, 284724 B, required by every mtk call |
+| `downloads/lineage-20.0-20251021-UNOFFICIAL-arm64_bvS.img` | **currently flashed `system_a`**, unmodified |
+| `work/gsi_nouv.img` | phh Android 12 GSI — the rollback target |
+| `work/bootmod/boot_goodkeys.img` | currently flashed `boot_a` (carries adb_keys) |
 | `work/vendor_boot_noavb.img` | currently flashed `vendor_boot_a` |
-| `work/zzz-marker3.rc` | the marker instrumentation, 1342 B |
 | `work/vlabel.bin` | SELinux label blob, 34 B **with trailing NUL** |
+| `work/zzz-marker3.rc` | marker instrumentation, 1342 B — see [03-observability.md](03-observability.md) |
 | `firmware/vendor_a.img` | extracted stock vendor ext4, debugfs-readable |
 | `firmware/system_b.img` | extracted stock system_other ext4 |
-| `backup/super.bin` | 6442450944 B exact — trustworthy |
+| `backup_full/flash_0_to_userdata.bin` | **the trustworthy full backup**, 7449083904 B — see [06-gsi-install-runbook.md](06-gsi-install-runbook.md) §11 |
 | `backup/gpt.bin` | 90112 B exact — trustworthy |
+
+Every path above is in [BINARY-MANIFEST.md](../BINARY-MANIFEST.md) with size and mtime. None of them
+are in git — they total about 58 GB.
 
 ## Building a patched vendor image
 

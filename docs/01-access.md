@@ -61,13 +61,22 @@ Fastboot Mode. `fastboot reboot fastboot` from there gets you fastbootd.
 
 ## mtkclient invocation
 
-Always pass `--preloader firmware/preloader_gfh.bin` (the device's own SRAM-dumped preloader; it
-supplies the EMI/DRAM config for UFS). Automatic preloader matching is eMMC-only and never works here.
-Always run with cwd = project root (`hwparam.json` lives there).
+Use the wrappers — they handle the listen-first window described in rule 1:
 
 ```bash
-timeout N nix shell nixpkgs#mtkclient --command sh -c 'cd /home/altair/Projects/cwowdefu-p12w && mtk <cmd> --preloader firmware/preloader_gfh.bin'
+./scripts/mtk-read.sh  <partition|offset length> <file>
+./scripts/mtk-write.sh <partition|offset length> <file>
 ```
+
+Both expand to the same thing, and the raw form is:
+
+```bash
+timeout N nix shell nixpkgs#mtkclient --command sh -c 'cd <project root> && mtk <cmd> --preloader firmware/preloader_gfh.bin'
+```
+
+Always pass `--preloader firmware/preloader_gfh.bin` (the device's own SRAM-dumped preloader; it
+supplies the EMI/DRAM config for UFS). Automatic preloader matching is eMMC-only and never works
+here. Always run with cwd = project root, so the relative paths resolve.
 
 Reads run ~30 MB/s (6 GB super ≈ 4 min). The DA session stays alive as long as USB stays plugged;
 when the client exits, the tablet reboots.
@@ -78,7 +87,11 @@ the **partition** size, not the payload — it is not verification.
 ## Shell gotchas on this machine
 
 - zsh: never use bare `===` in echo/strings (parsed as a command). Use `---`.
-- No `python`/`node`/`jq`/`file` on PATH. Use `grep`/`sed`/`dd`/`od`/`cmp`/`tr`/`wc`.
+- `python3`, `node`, `perl`, `debugfs` and `e2fsck` **are** on PATH. `jq`, `file`, `xxd` and
+  `lsusb` are **not** — use `od -An -tx1` in place of `xxd`, and sysfs in place of `lsusb`.
+- **`lsusb` prints nothing and exits 0** when absent, which reads as "no device attached". This
+  caused two misdiagnoses. Detect the device through `/sys/bus/usb/devices/*/idVendor` instead —
+  `scripts/lib-usb.sh` does exactly that.
 - **`pkill -f '<pattern>'` matches your own shell command line** and kills your own session
   mid-command (exit 144). This has happened three times. Use the bracket trick:
   `pkill -f '[m]tk-wrapped'`, and split kill/launch into separate calls.

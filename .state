@@ -1,1 +1,0 @@
-{"flashmode": "XFLASH", "patched": true, "hwcode": 1928, "meid": "dd1a9ac4d18ff1e3c8028645ad2d59a6", "socid": "e731522c1108e2c2b17b1c192f804474faadb0a00d0dbc45e11dd1a3b9f85d73", "flashtype": "ufs", "flashsize": 127959826432, "target_config": {"sbc": false, "sla": false, "daa": false, "epp": false, "cert": false, "memread": false, "memwrite": false, "cmdC8": false}}

@@ -69,11 +69,12 @@ adb shell lshal | grep <hal>                 # is a HAL registered? which client
 adb shell dumpsys input  | grep Viewport     # display/input rotation
 adb shell dumpsys window | grep mCurrentFocus
 adb shell getprop | grep init.svc.           # every service's state
-adb exec-out screencap -p > shot.png         # needs debug.renderengine.backend=gles
+adb exec-out screencap -p > shot.png         # works as-is on LineageOS 20
 ```
 
-**`screencap` returns 0 bytes under the default `skiagl` backend** — that is the SurfaceFlinger bug
-in [04-findings.md](04-findings.md) §3, not a broken command.
+On the retired phh Android 12 GSI, `screencap` returned 0 bytes and killed SurfaceFlinger under the
+default `skiagl` backend, and needed `debug.renderengine.backend=gles`. That was a property of that
+build — see [04-findings.md](04-findings.md) §6. It does not happen on LineageOS 20.
 
 ---
 

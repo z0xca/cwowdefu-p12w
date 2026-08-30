@@ -5,8 +5,8 @@
 ## *** DONE. The tablet runs LineageOS 20 / Android 13. ***
 
 ```
-LineageOS 20.0-20251021-UNOFFICIAL-arm64_bvS
-Android 13 / SDK 33 / security patch 2025-09-05
+lineage_arm64_bvS/tdgsi_arm64_ab:13/TQ3A.230901.001/eng.crossg.20251022.010205:userdebug/test-keys
+Android 13 · SDK 33 · security patch 2025-09-05
 boots in ~110 s · 0 system_server crashes · recents working
 ```
 
@@ -16,12 +16,19 @@ From a tablet bricked by a fastboot erase in 2023, with no stock firmware in exi
 
 | Partition | Image | Offset |
 |---|---|---|
-| `system_a` | `downloads/lineage-20.0-20251021-UNOFFICIAL-arm64_bvS.img` | `0x3c100000` len `0x85C80000` |
-| `vendor` | `work/vendor_or0.img` — SELinux label fix + `ORIENTATION_0` | `0x111400000` len `0x25A15000` |
+| `system_a` | `downloads/lineage-20.0-20251021-UNOFFICIAL-arm64_bvS.img` — **unmodified** | `0x3c100000` len `0x85C80000` |
+| `vendor` | `work/vendor_nodeepbuf.img` — SELinux label fix + `ORIENTATION_0` + `deep_buffer` removed | `0x111400000` len `0x25A15000` |
 | `boot_a` | `work/bootmod/boot_goodkeys.img` (adb_keys) | `mtk w boot_a` |
 | `vendor_boot_a` | `work/vendor_boot_noavb.img` | `mtk w vendor_boot_a` |
 
-Rollback to the known-good Android 12: `mtk wo 0x3c100000 0x90b3a000 work/gsi_nouv.img`
+The `deep_buffer` removal was an audio experiment that changed nothing. `work/vendor_or0.img` is the
+identical image with stock audio policy, if you want it back.
+
+Rollback to the known-good Android 12:
+
+```bash
+./scripts/mtk-write.sh 0x3c100000 0x90b3a000 work/gsi_nouv.img
+```
 
 ## The three fixes that mattered
 
@@ -40,12 +47,15 @@ Rollback to the known-good Android 12: `mtk wo 0x3c100000 0x90b3a000 work/gsi_no
 | 12 | works |
 | **13** | **works — current** |
 | 14 | **impossible** — requires a TEE-bound lockscreen key this TEE will not issue |
-| 15 / 16 | impossible — same, plus the `gles` RenderEngine is deleted |
+| 15 / 16 | impossible — same requirement |
 
-Android 14 added `migrateUserToSpWithBoundKeys`. Your TEE rejects the Root of Trust because the
+Android 14 added `migrateUserToSpWithBoundKeys`. This TEE rejects the Root of Trust because the
 bootloader is unlocked and AVB is disabled, so keymaster never registers and keystore2 has no
-KeyMint. A12/A13 ask, tolerate refusal, and continue. A14 dies. Full chain and every attempted
-workaround: [04-findings.md](04-findings.md) §8.
+KeyMint. A12 and A13 ask, tolerate refusal, and continue. A14 dies. Full chain and every attempted
+workaround: [04-findings.md](04-findings.md) §4.
+
+VNDK is **not** the ceiling — that earlier conclusion was wrong, and Android 14 ran 54 HALs without
+a VNDK APEX. See [04-findings.md](04-findings.md) §5.
 
 ## Hardware status
 
@@ -55,13 +65,21 @@ brightness · touch/display/gestures/recents · battery reporting
 **Does not, and cannot be fixed without vendor source:**
 
 - **Audio output** — never worked in any form. Every reachable layer eliminated; see
-  [04-findings.md](04-findings.md) §11.
+  [04-findings.md](04-findings.md) §7. Bluetooth A2DP is unaffected.
 - **Vibration** — motor and kernel driver present, but no vibrator HAL is registered.
 - **Gyro / compass / light / proximity** — chips present, no kernel drivers exist.
 - **Double-tap / lift to wake** — no driver support; power button only.
 - **Camera orientation + autofocus** — baked into the closed MediaTek camera HAL.
   Workaround: Open Camera (F-Droid) has its own rotation setting.
 
-**Untested:** GPS — chip streams NMEA but has no A-GPS, so it needs ~15 min outdoors with clear sky
-before being judged.
+**Untested:** GPS — the chip streams NMEA but has no A-GPS, so it needs ~15 min outdoors with clear
+sky before being judged.
 
+## If you pick this up again
+
+Nothing is blocked and nothing is half-finished. The remaining open items are all optional:
+
+- Test GPS outdoors.
+- Test Bluetooth audio to a car stereo (the intended satnav use case, and the only route to sound).
+- Strip the legacy vendor patches listed in [04-findings.md](04-findings.md) §10 — one per flash,
+  reboot after each. Purely cosmetic; the device works as it is.

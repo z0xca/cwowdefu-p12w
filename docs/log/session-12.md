@@ -1,7 +1,9 @@
 # Log — session 12 (2026-08-29): THE HANG IS LOCATED
 
-**Validity: CURRENT.** This is the live state of the investigation. Its content is the source for
-`docs/03-observability.md` (the marker technique) and `docs/04-findings.md`.
+**Validity: HISTORICAL, METHOD STILL GOOD.** This session located the hang but not its cause; the
+cause is in session 13. The marker technique it developed is folded into
+`docs/03-observability.md`, and its narrowing of the hang to `StartStorageManagerService` is the
+step that made session 13's root cause findable.
 
 ---
 

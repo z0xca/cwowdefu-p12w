@@ -1,10 +1,10 @@
 # Binary artifact manifest
 
-Disk images and raw partition dumps are **not** tracked in git (47+ GB). This file records
+Disk images and raw partition dumps are **not** tracked in git (58 GB). This file records
 what exists on disk, so the repository documents the full artifact set even though it
 cannot store it.
 
-Regenerate with `./make-manifest.sh`. Generated: 2026-08-30T20:40:47Z
+Regenerate with `./scripts/make-manifest.sh`. Generated: 2026-08-30T21:01:27Z
 
 ## Critical small files (md5 recorded)
 
@@ -17,8 +17,6 @@ Regenerate with `./make-manifest.sh`. Generated: 2026-08-30T20:40:47Z
 | `work/zzz-marker3.rc` | 1342 | 71548208a29db2455941b516af65f8ac |
 | `work/zzz-marker4.rc` | 1739 | c3d0d5c5019ac3011fbb6ab0f01a59b1 |
 | `work/zzz-marker5.rc` | 1977 | f39a615bac73faec7fb0106153c8ed38 |
-| `hwparam.json` | 223 | d7178e620e14a4e065c0fa301c723f1b |
-| `.state` | 367 | 0a1fcc09987569ca0e959822bc6f03e5 |
 
 ## All images and dumps (path, size, mtime)
 
