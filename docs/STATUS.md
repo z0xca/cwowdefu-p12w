@@ -49,7 +49,7 @@ survive reboot, so it must be baked into build.prop.
 1. **Recents does nothing** — the GSI is phh's **Go edition** (`treble_arm64_boS`, model
    `Phh-Treble Go`) and `Launcher3Go` ships without QuickStep. Needs a different GSI; options in
    [04-findings.md](04-findings.md) §4. This tablet has 6 GB RAM; Go targets <=2 GB.
-2. **Wifi WORKS** (verified session 13): supplicant + wifi HAL running, `wlan0 172.21.0.208/24`, `ping 8.8.8.8` 0%% loss, `restricted_networking_mode=null`. **This is the pre-swap baseline** — if Wi-Fi breaks after a GSI change, the GSI caused it.
+2. **Wifi WORKS** (verified session 13): supplicant + wifi HAL running, `wlan0 172.21.0.208/24`, `ping 8.8.8.8` 0% loss, `restricted_networking_mode=null`. **This is the pre-swap baseline** — if Wi-Fi breaks after a GSI change, the GSI caused it.
 3. **Would a stock, unpatched GSI now boot?** Every boot patch was compensating for the label bug.
    Worth testing; would simplify the stack a lot.
 

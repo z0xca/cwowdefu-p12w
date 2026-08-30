@@ -173,7 +173,7 @@ fallback.
 
 ## 6. Open questions
 
-1. **Wifi WORKS** — verified session 13. Supplicant and wifi HAL running, real routing confirmed (`ping 8.8.8.8` 0%% loss). Baseline for any future GSI swap.
+1. **Wifi WORKS** — verified session 13. Supplicant and wifi HAL running, real routing confirmed (`ping 8.8.8.8` 0% loss). Baseline for any future GSI swap.
 2. **Would a stock, unpatched GSI now boot?** Every boot patch was compensating for the label bug.
    Testable and would simplify the stack enormously.
 3. **Was the TEE ever actually broken?** Session 6 concluded RPMB/keymaster failure. On a healthy
