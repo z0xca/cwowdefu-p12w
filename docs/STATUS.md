@@ -1,12 +1,52 @@
 # STATUS — Cwowdefu P12W unbrick
 
-**Updated: 2026-08-29 (session 13).**
+**Updated: 2026-08-30 (session 13, cont.).**
 
-## *** THE TABLET WORKS ***
+## ⚠ DEVICE IS MID-FLASH — `system_a` IS PARTIALLY WRITTEN
 
-Cold boot to launcher in 45-80 s, unattended, survives reboot. `adb root` shell. Display upright,
-touch correct, Home button working, `keystore2` + TrustKernel keymaster running, hwcomposer at
-~21 fps.
+A LineageOS 21 write died at **6.2%** (~143 MB of 2,285,854,720) on top of the working Android 12
+GSI. **The tablet will not boot** until one of these single writes completes:
+
+```bash
+# Option A — finish the LineageOS 21 attempt
+mtk wo 0x3c100000 0x883F6000 downloads/lineage-21.0-20250621-UNOFFICIAL-arm64_bvS-vndklite.img \
+       --preloader firmware/preloader_gfh.bin
+
+# Option B — restore the known-good Android 12 GSI (working tablet, ~4 min)
+mtk wo 0x3c100000 0x90b3a000 work/gsi_nouv.img --preloader firmware/preloader_gfh.bin
+```
+
+**Nothing is damaged.** `vendor` (`work/vendor_or0.img`), `boot_a`, `vendor_boot_a` are untouched at
+different offsets, and `backup_full/` covers every partition.
+
+## Why the write died: BATTERY
+
+```
+this write:     6.2-6.9 MB/s  -> hard "Device disconnected" at ~23 s, then 0e8d:2001 (KPOC charging)
+earlier today:  9.4-11.0 MB/s -> completed fine
+backup read:    31.3 MB/s
+```
+
+Degraded throughput, then a hard disconnect, then the device entering charging mode on its own =
+depletion after a dozen-plus power cycles and several GB of writes with no charging.
+**Charge to a comfortable level before retrying.**
+
+## ⚠ The udev rule was missing — and it caused hours of confusion
+
+`/run/udev/rules.d/99-mtk.rules` had vanished (tmpfs, lost on a laptop restart). Symptom: the kernel
+enumerates the tablet fine but mtkclient loops `Handshake failed, retrying` forever.
+
+**Two misdiagnoses to avoid repeating:**
+1. `lsusb` is **NOT INSTALLED** on this machine. It prints nothing and exits 0, which reads as "no
+   device on the bus". **Use sysfs instead:**
+   ```bash
+   for d in /sys/bus/usb/devices/*/; do v=$(cat $d/idVendor 2>/dev/null); \
+     [ "$v" = "0e8d" ] && echo "$v:$(cat $d/idProduct)"; done
+   ```
+   (`0e8d:e616` is the laptop's own Bluetooth — ignore it.)
+2. Repeated handshake failures were blamed on "the preloader window closing too fast" and a BROM
+   workaround was nearly attempted. **Check the udev rule at the FIRST handshake failure**, not the
+   fifth. It is step 0 of [01-access.md](01-access.md) for exactly this reason.
 
 ## The two fixes that did it
 

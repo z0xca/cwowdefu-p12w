@@ -4,7 +4,7 @@ Disk images and raw partition dumps are **not** tracked in git (47+ GB). This fi
 what exists on disk, so the repository documents the full artifact set even though it
 cannot store it.
 
-Regenerate with `./make-manifest.sh`. Generated: 2026-08-30T13:57:00Z
+Regenerate with `./make-manifest.sh`. Generated: 2026-08-30T14:52:22Z
 
 ## Critical small files (md5 recorded)
 
@@ -130,8 +130,10 @@ Regenerate with `./make-manifest.sh`. Generated: 2026-08-30T13:57:00Z
 | `./backup/vendor_boot_b.bin` | 8388608 | 2026-08-23 18:22 |
 | `./downloads/lineage-20.0-20251021-UNOFFICIAL-arm64_bvS.img.gz` | 997826819 | 2026-08-29 21:23 |
 | `./downloads/lineage-20.0-20251021-UNOFFICIAL-arm64_bvS-vndklite.img.gz` | 990478505 | 2026-08-29 21:23 |
-| `./downloads/lineage-21.0-20250621-UNOFFICIAL-arm64_bvS.img.gz` | 63143936 | 2026-08-30 09:57 |
-| `./downloads/lineage-21.0-20250621-UNOFFICIAL-arm64_bvS-vndklite.img.gz` | 805404672 | 2026-08-30 09:57 |
+| `./downloads/lineage-21.0-20250621-UNOFFICIAL-arm64_bvS.img` | 2438336512 | 2026-08-30 10:04 |
+| `./downloads/lineage-21.0-20250621-UNOFFICIAL-arm64_bvS.img.gz` | 1100399562 | 2026-08-30 10:04 |
+| `./downloads/lineage-21.0-20250621-UNOFFICIAL-arm64_bvS-vndklite.img` | 2285854720 | 2026-08-30 10:08 |
+| `./downloads/lineage-21.0-20250621-UNOFFICIAL-arm64_bvS-vndklite.img.gz` | 1028005252 | 2026-08-30 10:08 |
 | `./firmware/gsi_a12_arm64ab.img` | 2427691008 | 2026-08-26 23:20 |
 | `./firmware/gsi_a12_arm64ab.img.xz` | 861047604 | 2026-08-23 19:28 |
 | `./firmware/gsi_aosp_userdebug.img.gz` | 934336717 | 2026-08-24 21:31 |
@@ -183,6 +185,7 @@ Regenerate with `./make-manifest.sh`. Generated: 2026-08-30T13:57:00Z
 | `./work/gsi_tail_ref.bin` | 4194304 | 2026-08-23 19:42 |
 | `./work/gsi_verify.bin` | 8388608 | 2026-08-23 19:40 |
 | `./work/gsi_verify_tail.bin` | 4194304 | 2026-08-23 19:42 |
+| `./work/los21_plain.img` | 2399780864 | 2026-08-30 10:07 |
 | `./work/md_udc_after.bin` | 23699456 | 2026-08-28 22:54 |
 | `./work/md_udc.bin` | 23699456 | 2026-08-28 21:24 |
 | `./work/md_udc_fsck_test.bin` | 23699456 | 2026-08-28 21:34 |
@@ -239,5 +242,5 @@ Regenerate with `./make-manifest.sh`. Generated: 2026-08-30T13:57:00Z
 
 ## Totals
 
-- files: 212
-- bytes: 47.7 GB
+- files: 215
+- bytes: 55.5 GB

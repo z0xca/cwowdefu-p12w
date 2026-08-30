@@ -142,3 +142,52 @@ restore `security.selinux` on every file, verify with `ea_list`, then flash.
 | `vendor_odsign.img` | revert — booted in 80 s |
 | `vendor_or0.img` | ORIENTATION_0 alone — **display fixed** |
 | `vendor_gles.img` | built, **not yet flashed** — makes `gles` permanent |
+
+---
+
+# Part 6 — the LineageOS attempt (2026-08-30, continued)
+
+## GSI candidates measured (all inspected offline with debugfs, device untouched)
+
+| Image | Size | VNDK apex | Free space inside | Recents |
+|---|---|---|---|---|
+| phh A12 `boS` (was running) | 2,427,691,008 | `com.android.vndk.current` = **v31** | — | **no** (Launcher3Go) |
+| LOS 20 `arm64_bvS` (A13) | 2,244,476,928 | `current` = v33 only | 33.7 MB | TrebuchetQuickStep |
+| LOS 21 `arm64_bvS` (A14) | 2,438,336,512 | **none at all** | 33.7 MB | TrebuchetQuickStep |
+| **LOS 21 `arm64_bvS-vndklite`** | **2,285,854,720** | **none at all** | **526 MB** | TrebuchetQuickStep |
+
+**No GSI above Android 12 ships a v31 snapshot.** The A12 phh image only works because *its own*
+"current" VNDK happens to be v31.
+
+## The VNDK APEX transplant idea — mechanically sound, untested
+
+`com.android.vndk.current.apex` extracted from `work/gsi_nouv.img` is **42,554,439 B** and
+**self-contained**:
+
+- `apex_manifest.pb` declares the name **`com.android.vndk.v31`** (not "current") — so apexd would
+  mount it at `/apex/com.android.vndk.v31` regardless of the filename.
+- Payload carries its own `/etc/{llndk,vndkcore,vndkprivate,vndkproduct,vndksp}.libraries.31.txt`
+  **and** 90 frozen A12 libraries in `/lib64`.
+- Label `u:object_r:system_file:s0` (26 B).
+- Neither image has `/system/etc/security/apex` key entries, so pre-installed APEXes are trusted
+  implicitly (and AVB is off anyway).
+
+**vndklite is the right transplant target**: 526 MB free, no resize needed, and it fits `system_a`
+with 135 MB spare.
+
+## Image-surgery findings (cost a scratch image)
+
+- The LOS images have **no `resize_inode`** feature, so `resize2fs` **cannot grow** them
+  ("A block group is missing an inode table"). `tune2fs -O resize_inode` returns
+  "not supported".
+- **`e2fsck -fy` after an aborted resize DESTROYS the filesystem** — a test copy came back as
+  `11/8816 files, 603/592698 blocks`, i.e. empty. Never run `-fy` to "fix" a failed resize; start
+  from a fresh copy.
+- The LOS 21 **main** image is 2,438,336,512 B but its ext4 is only 585,884 x 4096 =
+  2,399,780,864 B — the trailing **38.5 MB is the AVB/dm-verity footer**, droppable here since AVB
+  is disabled. So even the "10 MB too big" image actually fits once the footer is discarded.
+
+## Outcome
+
+Flash of LOS 21 vndklite reached **6.2%** then died — battery depletion (see STATUS.md).
+`system_a` is partially written; the tablet will not boot until a write completes.
