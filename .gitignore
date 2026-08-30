@@ -1,0 +1,27 @@
+# ---- Disk images and raw dumps: 47+ GB, never in git ----
+*.img
+*.bin
+*.img.xz
+*.img.gz
+*.7z
+*.zip
+*.raw
+
+# ---- Bulk dump directories ----
+backup/
+firmware/
+work/
+out/
+
+# ---- Large or transient logs; keep the small curated ones in docs/ ----
+logs/*.bin
+logs/live/*.png
+logs/live/*.log
+
+# ---- scratch ----
+*.tmp
+*.swp
+
+# ---- mtkclient transcripts: megabytes of progress bars, no lasting value ----
+logs/
+!logs/printgpt_preloader.log
