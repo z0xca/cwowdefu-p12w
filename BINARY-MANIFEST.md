@@ -4,7 +4,7 @@ Disk images and raw partition dumps are **not** tracked in git (47+ GB). This fi
 what exists on disk, so the repository documents the full artifact set even though it
 cannot store it.
 
-Regenerate with `./make-manifest.sh`. Generated: 2026-08-30T00:50:51Z
+Regenerate with `./make-manifest.sh`. Generated: 2026-08-30T01:13:52Z
 
 ## Critical small files (md5 recorded)
 
@@ -40,6 +40,56 @@ Regenerate with `./make-manifest.sh`. Generated: 2026-08-30T00:50:51Z
 | `./backup/expdb_fresh.bin` | 20971520 | 2026-08-23 19:11 |
 | `./backup/flashinfo.bin` | 8388608 | 2026-08-23 18:23 |
 | `./backup/frp.bin` | 8388608 | 2026-08-23 18:23 |
+| `./backup_full/flash_0_to_userdata.bin` | 7449083904 | 2026-08-29 21:11 |
+| `./backup_full/parts/boot_a.bin` | 67108864 | 2026-08-29 21:11 |
+| `./backup_full/parts/boot_b.bin` | 67108864 | 2026-08-29 21:11 |
+| `./backup_full/parts/boot_para.bin` | 1048576 | 2026-08-29 21:11 |
+| `./backup_full/parts/cam_vpu1_a.bin` | 15728640 | 2026-08-29 21:11 |
+| `./backup_full/parts/cam_vpu1_b.bin` | 15728640 | 2026-08-29 21:11 |
+| `./backup_full/parts/cam_vpu2_a.bin` | 15728640 | 2026-08-29 21:11 |
+| `./backup_full/parts/cam_vpu2_b.bin` | 15728640 | 2026-08-29 21:11 |
+| `./backup_full/parts/cam_vpu3_a.bin` | 15728640 | 2026-08-29 21:11 |
+| `./backup_full/parts/cam_vpu3_b.bin` | 15728640 | 2026-08-29 21:11 |
+| `./backup_full/parts/dtbo_a.bin` | 8388608 | 2026-08-29 21:11 |
+| `./backup_full/parts/dtbo_b.bin` | 8388608 | 2026-08-29 21:11 |
+| `./backup_full/parts/expdb.bin` | 20971520 | 2026-08-29 21:11 |
+| `./backup_full/parts/frp.bin` | 1048576 | 2026-08-29 21:11 |
+| `./backup_full/parts/gz_a.bin` | 16777216 | 2026-08-29 21:11 |
+| `./backup_full/parts/gz_b.bin` | 16777216 | 2026-08-29 21:11 |
+| `./backup_full/parts/items.bin` | 2097152 | 2026-08-29 21:11 |
+| `./backup_full/parts/lk_a.bin` | 2097152 | 2026-08-29 21:11 |
+| `./backup_full/parts/lk_b.bin` | 1048576 | 2026-08-29 21:11 |
+| `./backup_full/parts/logo.bin` | 8388608 | 2026-08-29 21:11 |
+| `./backup_full/parts/md1img_a.bin` | 104857600 | 2026-08-29 21:11 |
+| `./backup_full/parts/md1img_b.bin` | 104857600 | 2026-08-29 21:11 |
+| `./backup_full/parts/md_udc.bin` | 23699456 | 2026-08-29 21:11 |
+| `./backup_full/parts/metadata.bin` | 33554432 | 2026-08-29 21:11 |
+| `./backup_full/parts/nvcfg.bin` | 33554432 | 2026-08-29 21:11 |
+| `./backup_full/parts/nvdata.bin` | 67108864 | 2026-08-29 21:11 |
+| `./backup_full/parts/nvram.bin` | 67108864 | 2026-08-29 21:11 |
+| `./backup_full/parts/para.bin` | 524288 | 2026-08-29 21:11 |
+| `./backup_full/parts/proinfo.bin` | 3145728 | 2026-08-29 21:11 |
+| `./backup_full/parts/protect1.bin` | 8388608 | 2026-08-29 21:11 |
+| `./backup_full/parts/protect2.bin` | 11395072 | 2026-08-29 21:11 |
+| `./backup_full/parts/scp_a.bin` | 6291456 | 2026-08-29 21:11 |
+| `./backup_full/parts/scp_b.bin` | 6291456 | 2026-08-29 21:11 |
+| `./backup_full/parts/sec1.bin` | 2097152 | 2026-08-29 21:11 |
+| `./backup_full/parts/seccfg.bin` | 8388608 | 2026-08-29 21:11 |
+| `./backup_full/parts/spmfw_a.bin` | 1048576 | 2026-08-29 21:11 |
+| `./backup_full/parts/spmfw_b.bin` | 1048576 | 2026-08-29 21:11 |
+| `./backup_full/parts/sspm_a.bin` | 1048576 | 2026-08-29 21:11 |
+| `./backup_full/parts/sspm_b.bin` | 1048576 | 2026-08-29 21:11 |
+| `./backup_full/parts/super.bin` | 6442450944 | 2026-08-29 21:12 |
+| `./backup_full/parts/tee_a.bin` | 5242880 | 2026-08-29 21:11 |
+| `./backup_full/parts/tee_b.bin` | 6291456 | 2026-08-29 21:11 |
+| `./backup_full/parts/vbmeta_a.bin` | 8388608 | 2026-08-29 21:11 |
+| `./backup_full/parts/vbmeta_b.bin` | 8388608 | 2026-08-29 21:11 |
+| `./backup_full/parts/vbmeta_system_a.bin` | 8388608 | 2026-08-29 21:11 |
+| `./backup_full/parts/vbmeta_system_b.bin` | 8388608 | 2026-08-29 21:11 |
+| `./backup_full/parts/vbmeta_vendor_a.bin` | 11534336 | 2026-08-29 21:11 |
+| `./backup_full/parts/vbmeta_vendor_b.bin` | 14680064 | 2026-08-29 21:11 |
+| `./backup_full/parts/vendor_boot_a.bin` | 67108864 | 2026-08-29 21:11 |
+| `./backup_full/parts/vendor_boot_b.bin` | 67108864 | 2026-08-29 21:11 |
 | `./backup/gpt.bin` | 90112 | 2026-08-23 18:22 |
 | `./backup/gz_a.bin` | 8388608 | 2026-08-23 18:23 |
 | `./backup/gz_b.bin` | 8388608 | 2026-08-23 18:23 |
@@ -78,6 +128,7 @@ Regenerate with `./make-manifest.sh`. Generated: 2026-08-30T00:50:51Z
 | `./backup/vendor_boot_a.bin` | 8388608 | 2026-08-23 18:22 |
 | `./backup/vendor_boot_a_verify.bin` | 67108864 | 2026-08-23 19:04 |
 | `./backup/vendor_boot_b.bin` | 8388608 | 2026-08-23 18:22 |
+| `./downloads/lineage-20.0-20251021-UNOFFICIAL-arm64_bvS.img.gz` | 11399168 | 2026-08-29 21:13 |
 | `./firmware/gsi_a12_arm64ab.img` | 2427691008 | 2026-08-26 23:20 |
 | `./firmware/gsi_a12_arm64ab.img.xz` | 861047604 | 2026-08-23 19:28 |
 | `./firmware/gsi_aosp_userdebug.img` | 1804304384 | 2026-08-24 21:31 |
@@ -201,5 +252,5 @@ Regenerate with `./make-manifest.sh`. Generated: 2026-08-30T00:50:51Z
 
 ## Totals
 
-- files: 174
-- bytes: 48.3 GB
+- files: 225
+- bytes: 62.2 GB

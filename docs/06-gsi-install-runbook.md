@@ -282,3 +282,67 @@ untested, so do not strip them casually. Revert **one at a time, rebooting after
 3. **One change per flash.** Two at once hung a boot and cost four flashes to untangle.
 4. **Establish which side of a mismatch is wrong before theorising.** "Touch is mirrored" was really
    "the display is upside down"; the wrong premise cost hours.
+
+---
+
+## 11. Full device backup and restore
+
+### The backup (taken 2026-08-29, session 13, verified)
+
+**Do not use the old `backup/` directory.** `backup_all.sh` used a comma-list `mtk r` which pulled a
+uniform 8,388,608 B from each partition's start regardless of length — most files are truncated and
+some contain the *next* partition's data.
+
+The correct method is **one contiguous read**, which cannot truncate:
+
+```bash
+mtk ro 0x0 0x1bc000000 backup_full/flash_0_to_userdata.bin --preloader firmware/preloader_gfh.bin
+./carve-backup.sh          # splits the blob into backup_full/parts/<name>.bin using the GPT
+```
+
+`0x1bc000000` = 7,449,083,904 B is where `userdata` begins, so the blob contains **everything except
+`userdata`, `otp` and `flashinfo`** — GPT, both slots of boot/vendor_boot/lk/tee/dtbo, every vbmeta,
+all of `super`, and the irreplaceable `nvram` / `nvdata` / `nvcfg` / `proinfo` / `protect1` /
+`protect2` / `seccfg`. ~4 min at ~30 MB/s.
+
+### Verification performed
+
+- 49 partitions carved, **every one at its exact GPT length**.
+- The vendor region extracted from the backup's `super` is **byte-identical to
+  `work/vendor_or0.img`**, with `ORIENTATION_0` and the correct `fstab.mt8788` label — i.e. the
+  backup captured the known-good working state.
+- All security partitions contain real data (`proinfo` holds the serial `P11WAMZ230800161`).
+  `sec1` is legitimately all-zero on this device.
+- `backup_full/MD5SUMS` holds checksums for the blob and all 49 partitions.
+
+### Restore
+
+**Single partition** (preferred — smallest blast radius):
+
+```bash
+mtk w <name> backup_full/parts/<name>.bin --preloader firmware/preloader_gfh.bin
+```
+
+**By offset**, if the name is not accepted — take offset/length from
+`logs/printgpt_preloader.log`:
+
+```bash
+mtk wo <offset> <length> backup_full/parts/<name>.bin --preloader firmware/preloader_gfh.bin
+```
+
+**Just the vendor** (most likely need):
+
+```bash
+mtk wo 0x111400000 0x25A15000 work/vendor_or0.img --preloader firmware/preloader_gfh.bin
+```
+
+**Whole pre-userdata region** (nuclear; restores GPT, all firmware and super in one write):
+
+```bash
+mtk wo 0x0 0x1bc000000 backup_full/flash_0_to_userdata.bin --preloader firmware/preloader_gfh.bin
+```
+
+> Writing the whole blob also rewrites `para`, `expdb`, `metadata` and `md_udc`. That is fine for a
+> recovery but wipes diagnostic state. Prefer restoring individual partitions.
+
+**Never restore** `sec1` (all-zero) over a device that has content there, and never write `otp`.
