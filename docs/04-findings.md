@@ -281,3 +281,58 @@ both unresolved); on A14 it kills the boot.
 Session 13 declared "the TEE is broken" **disproven**. That was wrong. The TEE genuinely does reject
 the Root of Trust — it simply was not what blocked the Android 12 boot. Both statements are true:
 the A12 hang was the unlabeled fstab, *and* the TEE has a real, permanent Root-of-Trust failure.
+
+---
+
+## 9. *** RESOLVED: LineageOS 20 / Android 13 boots and works (session 14) ***
+
+**Final state: LineageOS 20.0-20251021 arm64_bvS, Android 13, SDK 33, security patch 2025-09-05.**
+Boots in ~110 s, `sys.boot_completed=1`, zero system_server crashes, recents working.
+
+### What made A13 work where A14 could not
+
+| Check | A14 (LOS 21) | A13 (LOS 20) |
+|---|---|---|
+| `KEYMINT_NOT_CONFIGURED` | fatal, crash loop | **0 occurrences** |
+| TEE "Invalid Root of Trust" | 8+ per boot | **0** |
+| `migrateUserToSpWithBoundKeys` in services.jar | present | **absent** |
+| system_server fatals | continuous | **0** |
+
+A13 never demands the TEE-bound lockscreen key, so the TEE's Root-of-Trust failure stays harmless.
+
+### The last obstacle: a stale settings database
+
+First A13 boot crash-looped with:
+
+```
+SQLiteException: Can't downgrade database from version 20 to 19
+  at org.lineageos.lineagesettings.LineageSettingsProvider.establishDbTracking
+```
+
+LineageOS 21 (our A14 detour) had written its settings DB at **version 20**; LOS 20 expects **19**
+and SQLite refuses to downgrade. **Fixed by a `/data` wipe** from recovery.
+
+Note `adb root` could NOT be used to delete the database surgically — LineageOS gates it behind a
+Developer Options toggle stored in `/data`, unreachable while the UI does not boot:
+`"ADB Root access is disabled by system setting"`. A full wipe was the only route.
+
+**Rule: wipe `/data` from recovery whenever changing GSI major version.** Different signing keys and
+different settings-DB schema versions both make stale `/data` fatal.
+
+### Recents confirmed working
+
+```
+mRecentsComponentName = com.android.launcher3/com.android.quickstep.RecentsActivity
+resolve-activity  -> FOUND        (phh Go build: "No activity found")
+QUICKSTEP_SERVICE -> 1 service    (phh Go build: "No services found")
+mIsEnabled=true, mBound=true
+```
+
+### Version ceiling, established with evidence
+
+| Android | Verdict |
+|---|---|
+| 12 | works (phh) — but the Go variant has no recents |
+| **13** | **works — current, and the practical ceiling** |
+| 14 | **impossible** — mandatory TEE-bound lockscreen key (§8) |
+| 15 / 16 | impossible — same requirement, plus the `gles` RenderEngine is deleted (§3) |

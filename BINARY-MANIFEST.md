@@ -4,7 +4,7 @@ Disk images and raw partition dumps are **not** tracked in git (47+ GB). This fi
 what exists on disk, so the repository documents the full artifact set even though it
 cannot store it.
 
-Regenerate with `./make-manifest.sh`. Generated: 2026-08-30T14:52:22Z
+Regenerate with `./make-manifest.sh`. Generated: 2026-08-30T19:18:25Z
 
 ## Critical small files (md5 recorded)
 
@@ -128,6 +128,7 @@ Regenerate with `./make-manifest.sh`. Generated: 2026-08-30T14:52:22Z
 | `./backup/vendor_boot_a.bin` | 8388608 | 2026-08-23 18:22 |
 | `./backup/vendor_boot_a_verify.bin` | 67108864 | 2026-08-23 19:04 |
 | `./backup/vendor_boot_b.bin` | 8388608 | 2026-08-23 18:22 |
+| `./downloads/lineage-20.0-20251021-UNOFFICIAL-arm64_bvS.img` | 2244476928 | 2026-08-29 21:23 |
 | `./downloads/lineage-20.0-20251021-UNOFFICIAL-arm64_bvS.img.gz` | 997826819 | 2026-08-29 21:23 |
 | `./downloads/lineage-20.0-20251021-UNOFFICIAL-arm64_bvS-vndklite.img.gz` | 990478505 | 2026-08-29 21:23 |
 | `./downloads/lineage-21.0-20250621-UNOFFICIAL-arm64_bvS.img` | 2438336512 | 2026-08-30 10:04 |
@@ -159,6 +160,8 @@ Regenerate with `./make-manifest.sh`. Generated: 2026-08-30T14:52:22Z
 | `./work/bootmod/boot_permcmdline.img` | 26603520 | 2026-08-26 20:38 |
 | `./work/bootmod/boot_permissive.img` | 26601472 | 2026-08-24 20:55 |
 | `./work/bootmod/boot_pristine_keys.img` | 26662912 | 2026-08-24 22:56 |
+| `./work/bootmod/boot_rotgreen.img` | 26603520 | 2026-08-30 14:41 |
+| `./work/bootmod/boot_rot.img` | 26603520 | 2026-08-30 14:28 |
 | `./work/bootmod/rd_keys2.gz` | 11451599 | 2026-08-24 20:44 |
 | `./work/bootmod/rd_keys.gz` | 11453823 | 2026-08-24 20:38 |
 | `./work/bootmod/rd_mod2.gz` | 11458805 | 2026-08-23 22:11 |
@@ -185,7 +188,7 @@ Regenerate with `./make-manifest.sh`. Generated: 2026-08-30T14:52:22Z
 | `./work/gsi_tail_ref.bin` | 4194304 | 2026-08-23 19:42 |
 | `./work/gsi_verify.bin` | 8388608 | 2026-08-23 19:40 |
 | `./work/gsi_verify_tail.bin` | 4194304 | 2026-08-23 19:42 |
-| `./work/los21_plain.img` | 2399780864 | 2026-08-30 10:07 |
+| `./work/los21_plain.img` | 2399780864 | 2026-08-30 14:05 |
 | `./work/md_udc_after.bin` | 23699456 | 2026-08-28 22:54 |
 | `./work/md_udc.bin` | 23699456 | 2026-08-28 21:24 |
 | `./work/md_udc_fsck_test.bin` | 23699456 | 2026-08-28 21:34 |
@@ -203,6 +206,7 @@ Regenerate with `./make-manifest.sh`. Generated: 2026-08-30T14:52:22Z
 | `./work/newregion.bin` | 655360 | 2026-08-23 22:49 |
 | `./work/para_after_v3.bin` | 524288 | 2026-08-28 22:56 |
 | `./work/para_after_wipe.bin` | 524288 | 2026-08-28 21:57 |
+| `./work/para_expdb_los21.bin` | 21495808 | 2026-08-30 13:53 |
 | `./work/para_normal.bin` | 524288 | 2026-08-24 23:02 |
 | `./work/para_now.bin` | 524288 | 2026-08-28 21:40 |
 | `./work/para_recovery.bin` | 524288 | 2026-08-24 22:50 |
@@ -242,5 +246,5 @@ Regenerate with `./make-manifest.sh`. Generated: 2026-08-30T14:52:22Z
 
 ## Totals
 
-- files: 215
-- bytes: 55.5 GB
+- files: 219
+- bytes: 57.7 GB
