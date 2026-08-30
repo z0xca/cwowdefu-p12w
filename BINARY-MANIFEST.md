@@ -4,7 +4,7 @@ Disk images and raw partition dumps are **not** tracked in git (47+ GB). This fi
 what exists on disk, so the repository documents the full artifact set even though it
 cannot store it.
 
-Regenerate with `./make-manifest.sh`. Generated: 2026-08-30T01:13:52Z
+Regenerate with `./make-manifest.sh`. Generated: 2026-08-30T13:57:00Z
 
 ## Critical small files (md5 recorded)
 
@@ -128,10 +128,12 @@ Regenerate with `./make-manifest.sh`. Generated: 2026-08-30T01:13:52Z
 | `./backup/vendor_boot_a.bin` | 8388608 | 2026-08-23 18:22 |
 | `./backup/vendor_boot_a_verify.bin` | 67108864 | 2026-08-23 19:04 |
 | `./backup/vendor_boot_b.bin` | 8388608 | 2026-08-23 18:22 |
-| `./downloads/lineage-20.0-20251021-UNOFFICIAL-arm64_bvS.img.gz` | 11399168 | 2026-08-29 21:13 |
+| `./downloads/lineage-20.0-20251021-UNOFFICIAL-arm64_bvS.img.gz` | 997826819 | 2026-08-29 21:23 |
+| `./downloads/lineage-20.0-20251021-UNOFFICIAL-arm64_bvS-vndklite.img.gz` | 990478505 | 2026-08-29 21:23 |
+| `./downloads/lineage-21.0-20250621-UNOFFICIAL-arm64_bvS.img.gz` | 63143936 | 2026-08-30 09:57 |
+| `./downloads/lineage-21.0-20250621-UNOFFICIAL-arm64_bvS-vndklite.img.gz` | 805404672 | 2026-08-30 09:57 |
 | `./firmware/gsi_a12_arm64ab.img` | 2427691008 | 2026-08-26 23:20 |
 | `./firmware/gsi_a12_arm64ab.img.xz` | 861047604 | 2026-08-23 19:28 |
-| `./firmware/gsi_aosp_userdebug.img` | 1804304384 | 2026-08-24 21:31 |
 | `./firmware/gsi_aosp_userdebug.img.gz` | 934336717 | 2026-08-24 21:31 |
 | `./firmware/gsi_td_arm64ab.img` | 2147311616 | 2026-08-23 20:43 |
 | `./firmware/gsi_td_arm64ab.img.xz` | 753229200 | 2026-08-23 20:43 |
@@ -177,14 +179,10 @@ Regenerate with `./make-manifest.sh`. Generated: 2026-08-30T01:13:52Z
 | `./work/expdb22.bin` | 20971520 | 2026-08-28 21:38 |
 | `./work/expdb8.bin` | 20971520 | 2026-08-24 19:30 |
 | `./work/expdb9.bin` | 20971520 | 2026-08-25 22:00 |
-| `./work/gsi_a12_patched.img` | 2393171352 | 2026-08-26 23:22 |
-| `./work/gsi_a12_patched_kernbootstrap.img` | 2427691008 | 2026-08-27 20:30 |
-| `./work/gsi_earlyadb.img` | 2427691008 | 2026-08-28 21:00 |
 | `./work/gsi_nouv.img` | 2427691008 | 2026-08-29 13:05 |
 | `./work/gsi_tail_ref.bin` | 4194304 | 2026-08-23 19:42 |
 | `./work/gsi_verify.bin` | 8388608 | 2026-08-23 19:40 |
 | `./work/gsi_verify_tail.bin` | 4194304 | 2026-08-23 19:42 |
-| `./work/gsi_zygotedbg.img` | 2427691008 | 2026-08-29 12:39 |
 | `./work/md_udc_after.bin` | 23699456 | 2026-08-28 22:54 |
 | `./work/md_udc.bin` | 23699456 | 2026-08-28 21:24 |
 | `./work/md_udc_fsck_test.bin` | 23699456 | 2026-08-28 21:34 |
@@ -215,7 +213,6 @@ Regenerate with `./make-manifest.sh`. Generated: 2026-08-30T01:13:52Z
 | `./work/vendor_a_adb.img` | 631328768 | 2026-08-24 19:36 |
 | `./work/vendor_a_adbonly.img` | 631328768 | 2026-08-24 21:57 |
 | `./work/vendor_a_nofbe.img` | 631328768 | 2026-08-29 13:22 |
-| `./work/vendor_bisect.img` | 631328768 | 2026-08-29 11:04 |
 | `./work/vendor_boot_e2fsck.img` | 2277376 | 2026-08-24 21:53 |
 | `./work/vendor_boot_fsfix.img` | 2285568 | 2026-08-24 21:47 |
 | `./work/vendor_boot_noavb.img` | 2281472 | 2026-08-28 23:20 |
@@ -223,16 +220,7 @@ Regenerate with `./make-manifest.sh`. Generated: 2026-08-30T01:13:52Z
 | `./work/vendor_boot_noproduct.img` | 2281472 | 2026-08-28 23:04 |
 | `./work/vendor_boot_permcfg.img` | 2281472 | 2026-08-25 22:09 |
 | `./work/vendor_boot_rebuilt.img` | 1409024 | 2026-08-23 19:03 |
-| `./work/vendor_dataflags.img` | 631328768 | 2026-08-29 11:24 |
-| `./work/vendor_earlyadb3.img` | 631328768 | 2026-08-28 22:31 |
-| `./work/vendor_earlyadb.img` | 631328768 | 2026-08-28 22:04 |
-| `./work/vendor_final.img` | 631328768 | 2026-08-29 13:52 |
 | `./work/vendor_gles.img` | 631328768 | 2026-08-29 20:21 |
-| `./work/vendor_marker2.img` | 631328768 | 2026-08-29 00:34 |
-| `./work/vendor_marker3.img` | 631328768 | 2026-08-29 00:46 |
-| `./work/vendor_marker.img` | 631328768 | 2026-08-28 23:42 |
-| `./work/vendor_nokmwait.img` | 631328768 | 2026-08-29 01:10 |
-| `./work/vendor_nowait.img` | 631328768 | 2026-08-29 01:43 |
 | `./work/vendor_odsign.img` | 631328768 | 2026-08-29 13:22 |
 | `./work/vendor_or0.img` | 631328768 | 2026-08-29 14:52 |
 | `./work/vendor_ramdisk2.cpio.gz` | 1276717 | 2026-08-23 22:22 |
@@ -243,7 +231,6 @@ Regenerate with `./make-manifest.sh`. Generated: 2026-08-30T01:13:52Z
 | `./work/vendor_ramdisk_noproduct.cpio.gz` | 2145031 | 2026-08-28 23:04 |
 | `./work/vendor_readback3.img` | 631328768 | 2026-08-28 23:02 |
 | `./work/vendor_readback.img` | 631328768 | 2026-08-24 20:25 |
-| `./work/vendor_stage2.img` | 631328768 | 2026-08-29 11:54 |
 | `./work/verify_nofbe/boot_a.bin` | 67108864 | 2026-08-24 19:14 |
 | `./work/verify_nofbe/vendor_boot_a.bin` | 67108864 | 2026-08-24 19:14 |
 | `./work/verify_pathA2/system_a_start.bin` | 16777216 | 2026-08-27 20:39 |
@@ -252,5 +239,5 @@ Regenerate with `./make-manifest.sh`. Generated: 2026-08-30T01:13:52Z
 
 ## Totals
 
-- files: 225
-- bytes: 62.2 GB
+- files: 212
+- bytes: 47.7 GB
