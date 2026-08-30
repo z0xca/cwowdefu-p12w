@@ -124,7 +124,9 @@ Recents, gestures and split-screen all work.
 | 14 | **impossible** — it needs a TEE-bound lockscreen key |
 | 15 and 16 | impossible — same requirement |
 
-### The chain, measured end to end
+### The chain on Android 14, measured end to end
+
+Every line below was measured on LineageOS 21 (Android 14). Android 13 does not reach this chain.
 
 ```
 bootloader unlocked  ->  verifiedbootstate=orange, and AVB disabled so LK measures nothing
@@ -172,18 +174,31 @@ The measured comparison:
 | Patch `services.jar` to delete the requirement | This is feasible, because `services.jar` is **not dexpreopted**, so a patched dex takes effect. It was rejected on cost. It needs hours of dex surgery, and keystore stays dead underneath, which means no lock screen, no attestation, and probably more crashes. |
 | The `-vndklite` GSI variant | **The image is broken.** It ships no `com.android.runtime.apex`, so init cannot find linkerconfig. It bootloops before anything else happens. Use the main build. |
 
-### Correction: the TEE failure is real, but it did not cause the Android 12 hang
+### Correction: the TEE failure is conditional, and Android 13 never triggers it
 
-Session 6 concluded that the TEE was broken. Session 13 called that conclusion disproven, because
-`keystore2` and `vendor.keymaster-4-1-trustkernel` were both in state `running` on a healthy boot.
-Session 13 was wrong to retire it. Both statements are true at the same time:
+Session 6 concluded that the TEE was broken. Session 13 called that conclusion disproven. An earlier
+version of this file then reinstated it in the present tense, and claimed that the keymaster HAL
+"never registers". **Measurement on the running Android 13 device contradicts that claim:**
 
+```
+lshal --neat --types=b   (as root)
+  DM,FC Y android.hardware.keymaster@4.0::IKeymasterDevice/default   0/1  768
+  DM,FC Y android.hardware.keymaster@4.1::IKeymasterDevice/default   0/1  768
+dmesg | grep -c "Invalid Root of Trust"       -> 0
+logcat -d -b all | grep -c KEYMINT_NOT_CONFIGURED -> 0
+```
+
+On Android 13 the keymaster HAL registers, it serves from pid 768, and the TEE logs no
+Root-of-Trust error at all. The accurate statement is therefore:
+
+- The Root of Trust **is** unverifiable on this device. `ro.keymaster.xxx.verifiedbootstate` is
+  `orange` and `ro.keymaster.xxx.vbmeta_state` is `unlocked`, read from the running device.
+- That failure is **conditional**. It appears only when a client asks the TEE to issue a key bound
+  to the Root of Trust. Android 12 and Android 13 never make that request on a boot-critical path,
+  so keymaster registers and works.
+- Android 14 makes that request during lockscreen migration. The TEE refuses, keymaster then fails
+  to register, keystore2 has no KeyMint, and system_server dies.
 - The Android 12 boot hang was the unlabeled fstab, **not** the TEE.
-- The TEE **does** have a real and permanent Root-of-Trust failure. It is harmless on Android 12 and
-  13, and fatal on Android 14.
-
-A service in state `running` is not the same as a service that registered with hwservicemanager. The
-keymaster HAL does the first and never the second.
 
 ---
 
@@ -220,11 +235,14 @@ thumbnail. It also killed `screencap`, which returned 0 bytes, and every rotatio
 property `debug.renderengine.backend=gles` corrected it, and SurfaceFlinger then survived 5 h 21 min
 of use.
 
-**This fault does not affect LineageOS 20.** Measured on the running device:
-`debug.renderengine.backend` is unset, so the backend is the default `skiagl`. `screencap` returns a
-valid PNG, and the SurfaceFlinger pid does not change across a capture. Its elapsed time matches the
-uptime of the device. **Do not carry the `gles` workaround forward.** It belongs to that phh build,
-not to this hardware.
+**This fault does not affect LineageOS 20.** Measured on the running device: `/vendor/build.prop`
+sets `debug.renderengine.backend=skiagl`, and `getprop` returns `skiagl`. Under that same backend,
+`screencap` returns a valid PNG. The SurfaceFlinger pid does not change across a capture, and the
+elapsed time of that process matches the uptime of the device.
+
+The flashed vendor image therefore selects the exact backend that killed SurfaceFlinger on the phh
+Android 12 build, and LineageOS 20 handles it correctly. **Do not carry the `gles` workaround
+forward.** The fault belonged to that phh build, not to this hardware.
 
 ---
 
@@ -299,7 +317,7 @@ Every fault below is at the kernel level or the HAL level, and no source code is
 | Double-tap to wake, lift to wake | There is no `/proc/touchpanel` and there are no gesture sysfs nodes. `mtk-tpd` is not a wake source, and no pickup, tilt or significant-motion sensor exists. Use the power button. |
 | Camera orientation | Both cameras report `Orientation: 0`. This value is not in a configuration file and not in a DT property. It is inside the closed `android.hardware.camera.provider@2.6-impl-mediatek.so`. No RRO, no device_config and no phh property reaches it. **Workaround: Open Camera from F-Droid has its own rotation setting.** |
 | Camera autofocus (the back camera is soft) | The actuator `camera_main_af@72` exists in the DT, but the HAL never drives it. This is internal to the HAL. |
-| SD card | There are no MMC devices and no slot. The chassis has no reader. |
+| SD card | No card is present and none can be mounted. Two MMC host controllers exist (`/sys/class/mmc_host/mmc0`, `mmc1`), but neither enumerates a card, and `vdc volume list` returns nothing. The nodes `/dev/block/mmcblk0boot0` and `mmcblk0boot1` exist with no `mmcblk0` behind them. Main storage is UFS: `11270000.ufshci`, with `super` at `/dev/block/sdc49`. |
 
 ### Untested
 
@@ -336,7 +354,7 @@ each one.
 | `primary_display_orientation=ORIENTATION_0` | **YES. This gives an upright display.** |
 | `check`, `resize`, `reservedsize=128m` and `checkpoint=block` stripped from the userdata fstab line | Probably not. `checkpoint=block` called the `IBootControl` that was dead. |
 | `wait_for_prop hwservicemanager.ready` commented out of `init.mt6771.rc` and `init.mt8788.rc` | No. `hwservicemanager.ready` is true on a healthy boot. |
-| `exec_start wait_for_keymaster` commented out | No. keymaster runs. It only never registers — see §4. |
+| `exec_start wait_for_keymaster` commented out | No. keymaster runs and registers on Android 13 — see §4. |
 | `odsign.key.done`, `.verification.done` and `.verification.success` pre-set from `zzz-marker.rc` | Probably not. odsign needs keystore, and keystore works. |
 | The `deep_buffer` mixPort removed from `audio_policy_configuration.xml` | **No. This achieved nothing.** It is harmless, and `work/vendor_or0.img` restores stock behavior. |
 | The `zzz-marker.rc` stage and property markers, and the `MARK_5*` probes | Diagnostic only. Harmless. |

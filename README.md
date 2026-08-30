@@ -47,12 +47,15 @@ The TrustKernel TEE in this tablet refuses to issue that key. The bootloader is 
 disabled, so the Root of Trust that the TEE receives is unverifiable:
 
 ```
-TEE: "Invalid Root of Trust. Device might be compromised" → keymaster never registers
+(on Android 14 only)
+TEE: "Invalid Root of Trust. Device might be compromised" → keymaster fails to register
   → keystore2 has no KeyMint → KEYMINT_NOT_CONFIGURED
   → LockSettingsService throws → FATAL EXCEPTION IN SYSTEM PROCESS → permanent crash loop
 ```
 
-Android 12 and Android 13 request the same key, accept the refusal, and continue. Android 14 stops.
+The refusal is conditional, not constant. Android 12 and Android 13 never ask for that key on a
+boot-critical path. On the running Android 13 device, keymaster registers normally from pid 768 and
+the TEE logs no Root-of-Trust error at all.
 Every workaround was tried, and [docs/04-findings.md](docs/04-findings.md) §4 records each one. A
 custom AVB key is not possible, because this device has no `oemkeystore` partition in its GPT.
 

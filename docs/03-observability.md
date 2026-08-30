@@ -79,9 +79,14 @@ adb shell getprop | grep init.svc.           # the state of every service
 adb exec-out screencap -p > shot.png         # works as-is on LineageOS 20
 ```
 
+> **CAUTION: Run `adb root` before you read `lshal`.** Without root, `lshal` prints `N/A` in the
+> server and client columns for **every** entry, which reads as "no HAL is registered anywhere".
+> With root, the same command prints a real server pid. This trap produced a wrong conclusion in
+> this project.
+
 > **Note:** A service in state `running` is not the same as a service that registered with
-> hwservicemanager. The keymaster HAL runs and never registers. Use `lshal` to verify
-> registration, and `getprop init.svc.*` only to verify that the process started.
+> hwservicemanager. Use `lshal` to verify registration, and `getprop init.svc.*` only to verify
+> that the process started. On this device all 189 binderized HALs have a live server.
 
 On the retired phh Android 12 GSI, `screencap` returned 0 bytes and killed SurfaceFlinger under the
 default `skiagl` backend, and it needed `debug.renderengine.backend=gles`. That behavior belonged

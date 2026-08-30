@@ -89,7 +89,7 @@ observation on the booted device now disproves these long-running theories:
 
 | Theory | Reality |
 |---|---|
-| "The TrustKernel TEE is broken, RPMB fails, and the keymaster TA will not load" (session 6, 18a) | **Not the boot blocker, but NOT disproven either.** Session 13 retired this on the strength of `init.svc.vendor.keymaster-4-1-trustkernel = running`. A service in state `running` is not a service that registered. The HAL never registers with hwservicemanager, because the TEE rejects the Root of Trust. This is harmless on Android 12 and 13, and fatal on Android 14. See [04-findings.md](04-findings.md) §4. |
+| "The TrustKernel TEE is broken, RPMB fails, and the keymaster TA will not load" (session 6, 18a) | **Not the boot blocker, and only conditionally true.** On Android 13 the keymaster HAL registers normally and serves from pid 768, and the TEE logs no Root-of-Trust error. The TEE refuses only when a client asks it for a key bound to the Root of Trust. Android 12 and 13 never do that on a boot-critical path. Android 14 does, and then keymaster fails to register and system_server dies. See [04-findings.md](04-findings.md) §4. |
 | "hwservicemanager never becomes ready" (sessions 12-13) | **False.** `hwservicemanager.ready` is true. The `wait_for_prop` of the vendor in late-fs clears on its own. |
 | "No HALs can come up on this stack" | **False.** hwcomposer composites at about 21 fps, and the display works. |
 | "`checkpoint=block` is the blocker for `mount_all --late`" | Same root cause. Checkpointing calls the `IBootControl` that was dead. |

@@ -50,10 +50,12 @@ To return to the known-good Android 12, run this command:
 | 14 | **impossible** — it needs a TEE-bound lockscreen key that this TEE refuses to issue |
 | 15 and 16 | impossible — same requirement |
 
-Android 14 added `migrateUserToSpWithBoundKeys`. This TEE rejects the Root of Trust, because the
-bootloader is unlocked and AVB is disabled. Therefore keymaster never registers, and keystore2 has
-no KeyMint. Android 12 and Android 13 request the key, accept the refusal, and continue. Android 14
-stops. For the full chain and every workaround, read [04-findings.md](04-findings.md) §4.
+Android 14 added `migrateUserToSpWithBoundKeys`. It asks the TEE for a key bound to the Root of
+Trust. This TEE refuses, because the bootloader is unlocked and AVB is disabled, so the Root of
+Trust cannot be verified. On Android 14 keymaster then fails to register, keystore2 has no KeyMint,
+and system_server crash-loops. Android 12 and Android 13 never make that request on a boot-critical
+path, so keymaster registers and works. For the full chain and every workaround, read
+[04-findings.md](04-findings.md) §4.
 
 VNDK is **not** the ceiling. That earlier conclusion was wrong: Android 14 served 54 HALs with no
 VNDK APEX at all. See [04-findings.md](04-findings.md) §5.
