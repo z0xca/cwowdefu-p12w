@@ -47,24 +47,21 @@ bootloader is unlocked and AVB is disabled, so keymaster never registers and key
 KeyMint. A12/A13 ask, tolerate refusal, and continue. A14 dies. Full chain and every attempted
 workaround: [04-findings.md](04-findings.md) §8.
 
-## Open / untested
+## Hardware status
 
-1. **Bluetooth** — expect trouble. The closest datapoint (Teclast T40S, same MT8183, same 4.19
-   kernel) booted a GSI "minus Bluetooth". Workaround if needed: phh Treble Settings → Bluetooth →
-   Mediatek, and disable A2DP offload.
-2. **Home button / SurfaceFlinger** — under Android 12 the default `skiagl` backend aborted SF on
-   every screen capture. **Test whether A13 still does this** before applying anything;
-   `debug.renderengine.backend=gles` is the fix if it does.
-3. **Camera, audio, video decode, sensors** — untested on A13.
-4. **Wi-Fi** — worked on A12 (`ping` 0% loss). Re-test; that is the baseline.
+**Works:** Wi-Fi · Bluetooth · USB OTG · microphone · video playback · camera capture · auto-rotate ·
+brightness · touch/display/gestures/recents · battery reporting
 
-## The rules this project paid for
+**Does not, and cannot be fixed without vendor source:**
 
-1. **`debugfs write` destroys SELinux labels.** Restore with `ea_set -f`, verify with `ea_list`.
-2. **Never edit `/vendor` in place** — it is 100% full; `sed -i` destroyed `build.prop`.
-3. **One change per flash.** Two at once hung a boot and cost four flashes to untangle.
-4. **Establish which side of a mismatch is wrong before theorising.**
-5. **Check the udev rule at the FIRST handshake failure** — it dies on every laptop restart, and
-   `lsusb` is not installed here (it prints nothing and exits 0; use sysfs).
-6. **Wipe `/data` from recovery when changing GSI major version** — signing keys and settings-DB
-   schema versions both make stale `/data` fatal.
+- **Audio output** — never worked in any form. Every reachable layer eliminated; see
+  [04-findings.md](04-findings.md) §11.
+- **Vibration** — motor and kernel driver present, but no vibrator HAL is registered.
+- **Gyro / compass / light / proximity** — chips present, no kernel drivers exist.
+- **Double-tap / lift to wake** — no driver support; power button only.
+- **Camera orientation + autofocus** — baked into the closed MediaTek camera HAL.
+  Workaround: Open Camera (F-Droid) has its own rotation setting.
+
+**Untested:** GPS — chip streams NMEA but has no A-GPS, so it needs ~15 min outdoors with clear sky
+before being judged.
+

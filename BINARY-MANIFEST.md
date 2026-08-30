@@ -4,7 +4,7 @@ Disk images and raw partition dumps are **not** tracked in git (47+ GB). This fi
 what exists on disk, so the repository documents the full artifact set even though it
 cannot store it.
 
-Regenerate with `./make-manifest.sh`. Generated: 2026-08-30T19:18:25Z
+Regenerate with `./make-manifest.sh`. Generated: 2026-08-30T20:40:47Z
 
 ## Critical small files (md5 recorded)
 
@@ -228,6 +228,7 @@ Regenerate with `./make-manifest.sh`. Generated: 2026-08-30T19:18:25Z
 | `./work/vendor_boot_permcfg.img` | 2281472 | 2026-08-25 22:09 |
 | `./work/vendor_boot_rebuilt.img` | 1409024 | 2026-08-23 19:03 |
 | `./work/vendor_gles.img` | 631328768 | 2026-08-29 20:21 |
+| `./work/vendor_nodeepbuf.img` | 631328768 | 2026-08-30 16:04 |
 | `./work/vendor_odsign.img` | 631328768 | 2026-08-29 13:22 |
 | `./work/vendor_or0.img` | 631328768 | 2026-08-29 14:52 |
 | `./work/vendor_ramdisk2.cpio.gz` | 1276717 | 2026-08-23 22:22 |
@@ -246,5 +247,5 @@ Regenerate with `./make-manifest.sh`. Generated: 2026-08-30T19:18:25Z
 
 ## Totals
 
-- files: 219
-- bytes: 57.7 GB
+- files: 220
+- bytes: 58.3 GB

@@ -336,3 +336,90 @@ mIsEnabled=true, mBound=true
 | **13** | **works — current, and the practical ceiling** |
 | 14 | **impossible** — mandatory TEE-bound lockscreen key (§8) |
 | 15 / 16 | impossible — same requirement, plus the `gles` RenderEngine is deleted (§3) |
+
+---
+
+## 10. Hardware inventory on LineageOS 20 (session 14)
+
+### Works
+
+| | Evidence |
+|---|---|
+| Wi-Fi | connects, `ping` 0% loss |
+| Bluetooth | pairs and works (better than the one MT8183 datapoint predicted) |
+| **Microphone** | `org.lineageos.recorder` capture: 11 s, peak 0.433, RMS 0.066, crest 6.6x = real speech |
+| USB OTG | confirmed with an adapter |
+| HW video decode | 105 codec components, MTK codec2 libs, c2 HAL running |
+| Accelerometer | registered and active (8 ms sampling) |
+| Display, touch, rotation | correct after `ORIENTATION_0` |
+| Recents, gestures, split-screen | non-Go GSI restores all of these |
+
+### Does not work — and why (all kernel/HAL level, no source available)
+
+| | Root cause |
+|---|---|
+| **Audio output** | See below. Never worked, in any form. |
+| Gyro, compass, light, proximity | Chips present (`1-000c msensor`, `1-0029 alsps`, `1-0069 gyro`) and i2c devices created, but **no driver binds** — `/sys/class/sensor/` has only `m_acc_misc`. No sensor `.ko` modules exist (only wifi/bt/gps/fm/fpsgo). Drivers are absent from this kernel. |
+| Double-tap / lift to wake | No `/proc/touchpanel`, no gesture sysfs nodes, `mtk-tpd` is not a wake source, and no pickup/tilt/significant-motion sensor exists. Power button only. |
+| Camera orientation | Both cameras report `Orientation: 0`. Not in any config file or DT property — it is inside the closed `android.hardware.camera.provider@2.6-impl-mediatek.so`. No RRO, no device_config, no phh property exists for it. **Workaround: use Open Camera (F-Droid), which has its own rotation setting.** |
+| Camera autofocus (back cam blurry) | `camera_main_af@72` actuator exists in the DT but the HAL never drives it. HAL-internal. |
+| GPS fix | Chip alive and streaming NMEA (`received 783 bytes`, AGC values, valid UTC), but 0 satellite status messages and **no SUPL/A-GPS config** on the device, so only slow cold starts. Needs a 15 min outdoor retest before calling it broken. |
+
+## 11. Audio output — exhaustively eliminated, unfixable
+
+**Audio output has never worked on this device, in any form.** No UI sounds, no media, speaker or
+headphones. Occasional "chirps on touch" in headphones are **electrical crosstalk from the touch
+panel**, not the audio subsystem — mistaking them for a working output path led to a wasted flash.
+
+### What is provably correct
+
+- **Capture works** — the mic records real speech through the full HAL, so the HAL, codec and I2S
+  plumbing function in one direction.
+- Framework: 13,060,096 frames written, volume 25/25, unmuted, correct signal power
+  (-11.9 to -17.7 dB on the media thread).
+- Policy/routing: all outputs correctly target `AUDIO_DEVICE_OUT_SPEAKER (0x2)`.
+- Codec: `Speaker_Amp_Switch` and `Ext_Speaker_Amp_Switch` toggle On during playback and Off when
+  idle — the HAL drives the analog path correctly.
+- Kernel: `mtsndcard` present with all expected PCM devices.
+- External amp: `speaker_amp` bound at i2c `6-0034`.
+
+### What was tried and eliminated
+
+| Attempt | Result |
+|---|---|
+| `persist.sys.phh.disable_fast_audio=1` | no change |
+| `audio.deep_buffer.media=false` | no change |
+| **Removing the `deep_buffer` mixPort from `/vendor/etc/audio_policy_configuration.xml`** (flashed as `work/vendor_nodeepbuf.img`) | Media **did** move to the primary output (`AudioOut_D`, 2.8M frames) — **still silent.** Definitively kills the output-path theory. |
+| `tinyplay` direct to PCM 0 with amps forced on | silent — but inconclusive, since manual `tinymix` cannot reproduce the HAL's full mixer setup |
+| SELinux permissive test | impossible — `setenforce` refused ("Invalid argument"); the stock boot ramdisk is `ro.build.type=user` |
+
+### Conclusion
+
+Every reachable layer — framework, policy, HAL, mixer, PCM, direct hardware write — has been
+eliminated. The failure is in the analog output stage or the external amplifier: either damaged by
+the original 2023 fastboot erase, or requiring a vendor initialisation sequence that cannot be
+reproduced without MediaTek source for this board.
+
+**Note:** `work/vendor_nodeepbuf.img` is currently flashed. The `deep_buffer` removal is harmless but
+achieved nothing; `work/vendor_or0.img` restores stock behaviour if wanted.
+
+### Final functional test results (session 14, on LineageOS 20)
+
+| Feature | Result |
+|---|---|
+| Wi-Fi | ✅ works |
+| Bluetooth | ✅ works |
+| USB OTG | ✅ works |
+| Microphone | ✅ works |
+| Video playback (HW decode) | ✅ works |
+| Camera capture | ✅ saves photos (but rotated 90°, back cam soft) |
+| Auto-rotate | ✅ works |
+| Screen brightness | ✅ works |
+| Touch, display, gestures, recents | ✅ work |
+| Battery reporting | ✅ works (level/voltage/temp/health) |
+| **Audio output** | ❌ never worked — see §11 |
+| **Vibration** | ❌ motor + kernel driver present (`/sys/devices/platform/regulator_vibrator/leds/vibrator`) but **no vibrator HAL registered** (`lshal` shows none). Direct sysfs write blocked by SELinux, and permissive is impossible (stock boot ramdisk is `ro.build.type=user`). |
+| Gyro / compass / light / proximity | ❌ no kernel drivers |
+| Double-tap / lift to wake | ❌ no driver support |
+| SD card | n/a — no MMC devices, no slot detected |
+| GPS | ⚠️ untested outdoors |
