@@ -386,7 +386,7 @@
         "findings": [
           {
             "claim": "Exact free space in super, from lpdump on the local metadata capture: system_a 2048..4743632, then a 2,051,632-sector (1,050,435,584 B) hole, system_b 6795264..6986184, a 1,592-sector hole, vendor_a 6987776..8220840, then a 4,362,072-sector (2,233,380,864 B) tail. Total free = 6,415,296 sectors = 3,284,631,552 B (3.06 GiB).",
-            "evidence": "lpdump /home/altair/Projects/cwowdefu-p12/work/super_meta.bin (nixpkgs#android-tools), plus arithmetic against super size 6442450944 B"
+            "evidence": "lpdump /home/altair/Projects/cwowdefu-p12w/work/super_meta.bin (nixpkgs#android-tools), plus arithmetic against super size 6442450944 B"
           },
           {
             "claim": "THE KEY NUMBER: system_a can grow to 3,478,126,592 B (3.239 GiB) and remain ONE contiguous extent starting at sector 2048 — i.e. the existing raw recipe `mtk wo 0x3C100000 <newlen> <img>` still works, only the length changes. That ceiling is where the free hole ends at system_b's start (sector 6795264). Above it, system_a must take a second extent in the tail after vendor_a, and the single-offset raw write is no longer possible.",
@@ -410,7 +410,7 @@
           },
           {
             "claim": "VERDICT on Q1: (a) fastbootd is the safest by a wide margin — it is the only route with both bounds checking and correct metadata bookkeeping, it needs no offline tooling, it handles sparse and raw automatically, and it is proven on THIS device (fastbootd flashed a logical vendor image in 26 s, and the previous owner successfully ran create-logical-partition + flash system on it).",
-            "evidence": "/home/altair/Projects/cwowdefu-p12/docs/log/session-04-05.md:142 and docs/02-device.md brick forensics"
+            "evidence": "/home/altair/Projects/cwowdefu-p12w/docs/log/session-04-05.md:142 and docs/02-device.md brick forensics"
           },
           {
             "claim": "Option (b) lpmake rebuild is the WORST choice here, for a reason beyond write time: lpmake has no way to pin extents. It packs partitions contiguously in the order given, so a rebuilt super would relocate vendor_a away from sector 6987776 — invalidating the documented 0x111400000 offset and forcing you to rewrite the one pristine partition on the device. It also means a full 6 GB write.",
@@ -418,7 +418,7 @@
           },
           {
             "claim": "A 6 GB raw super write IS feasible on this device but takes ~10 minutes at ~11 MB/s — 40x more exposure to the USB/PMIC mid-write failure that already corrupted boot_a once. It has been done successfully exactly once (work/custom_super.bin, 100%, \"Wrote work/custom_super.bin to sector 245760 with sector count 1572864\").",
-            "evidence": "/home/altair/Projects/cwowdefu-p12/logs/super_write.log (tail) and docs/01-access.md rule 3"
+            "evidence": "/home/altair/Projects/cwowdefu-p12w/logs/super_write.log (tail) and docs/01-access.md rule 3"
           },
           {
             "claim": "Option (c) needs splitting. `lpadd` is the wrong tool — it adds a partition (optionally with an embedded image) to a super.img/super_empty.img file offline; it does not resize an existing partition, and using it still means writing 6 GB back. `fastboot create-logical-partition` is delete+create: it WIPES the partition's contents and re-allocates from scratch — that is literally the command that destroyed product_a on this device. The safe explicit form is `fastboot resize-logical-partition system_a <bytes>`, which is exactly what `flash` calls internally.",
@@ -430,7 +430,7 @@
           },
           {
             "claim": "Q2, step 1 — get the true uncompressed size WITHOUT extracting: `xz -lv file.img.xz` prints exact bytes. Verified locally: it reported 2,147,311,616 B for firmware/gsi_td_arm64ab.img.xz, matching the extracted file byte-for-byte. For MisterZtr's .7z use `7z l` (nixpkgs#p7zip). Do this BEFORE deciding resize vs no-resize.",
-            "evidence": "local run: xz -lv /home/altair/Projects/cwowdefu-p12/firmware/gsi_td_arm64ab.img.xz"
+            "evidence": "local run: xz -lv /home/altair/Projects/cwowdefu-p12w/firmware/gsi_td_arm64ab.img.xz"
           },
           {
             "claim": "Q2, step 2 — sparse detection, verified on this project's own files: a raw ext4 GSI starts with 00 00 00 00 and has 53 ef at byte 0x438; an Android sparse image starts with 3a ff 26 ed (SPARSE_HEADER_MAGIC 0xed26ff3a little-endian). All three distributed GSIs here (gsi_a12_arm64ab, gsi_td_arm64ab, gsi_aosp_userdebug) are RAW; only work/gsi_a12_patched.img — which the project made with img2simg — is sparse. Check with `od -An -tx1 -N4 <img>` and `od -An -tx1 -j 1080 -N2 <img>`.",
@@ -454,11 +454,11 @@
           },
           {
             "claim": "The GSI-key mechanism in this vendor's fstab is therefore moot and needs no attention: the stock line is `system /system ext4 ro wait,slotselect,avb=vbmeta_system,logical,first_stage_mount,avb_keys=/avb/q-gsi.avbpubkey:/avb/r-gsi.avbpubkey:/avb/s-gsi.avbpubkey` — those are Google's GSI signing keys, which a LineageOS build would fail. The project already stripped avb=/avb_keys= anyway, and flags=3 short-circuits it regardless. Do NOT 'helpfully' flash the GSI's own vbmeta or run `fastboot --disable-verity --disable-verification flash vbmeta`: there is nothing to gain and flags=3 may be the OEM's stock value.",
-            "evidence": "/home/altair/Projects/cwowdefu-p12/work/fst.txt ; docs/05-eliminated.md (\"AVB on system: Stripped avb=/avb_keys=. No change.\") ; docs/02-device.md (pola125 BoardConfig.mk carries --flags 3)"
+            "evidence": "/home/altair/Projects/cwowdefu-p12w/work/fst.txt ; docs/05-eliminated.md (\"AVB on system: Stripped avb=/avb_keys=. No change.\") ; docs/02-device.md (pola125 BoardConfig.mk carries --flags 3)"
           },
           {
             "claim": "Q4 — the usual FBE horror story does NOT apply to this device: /data is UNENCRYPTED. Session 6 stripped `fileencryption=aes-256-xts:aes-256-cts:v2` and `keydirectory=/metadata/vold/metadata_encryption` from both vendor fstabs, and every image since derives from work/vendor_a_nofbe.img. There is no wrapped key to become unreadable across a ROM change.",
-            "evidence": "/home/altair/Projects/cwowdefu-p12/docs/log/session-04-05.md:30-34 ; work/fst.txt userdata line has no fileencryption= ; docs/log/session-11.md:94"
+            "evidence": "/home/altair/Projects/cwowdefu-p12w/docs/log/session-04-05.md:30-34 ; work/fst.txt userdata line has no fileencryption= ; docs/log/session-11.md:94"
           },
           {
             "claim": "Q4 — you must still wipe /data, for different reasons: /data/system/packages.xml records both the signer of every preinstalled app and an SDK level. phh boS is SDK 31 signed with AOSP test-keys; LineageOS 23.x is SDK 36 signed with Lineage keys. Every system package changes signer at once, and 31 -> 36 is a cross-ROM upgrade path AOSP does not support. Keeping /data across that is the single most likely way to produce a non-boot you then misdiagnose as a GSI incompatibility.",
@@ -466,11 +466,11 @@
           },
           {
             "claim": "Q4 — there is direct device precedent: this tablet has already produced BCB `--reason=init_user0_failed`, and recovery's \"Wipe data / factory reset\" changed the failure mode (recovery formats /data with its own tooling and clears the BCB afterwards). Use recovery's Format data / factory reset, in the SAME session as the flash, so you are not debugging two variables.",
-            "evidence": "/home/altair/Projects/cwowdefu-p12/docs/log/session-11.md:135-158"
+            "evidence": "/home/altair/Projects/cwowdefu-p12w/docs/log/session-11.md:135-158"
           },
           {
             "claim": "Q4 — prefer recovery over `fastboot -w` on THIS device specifically. `fastboot -w` formats GPT partitions by literal name (userdata, cache, metadata), and on this device the partition named `metadata` is a decoy that appears in no fstab — the real /metadata is `md_udc` at 0x7688000. `-w` would format the wrong partition and leave the real one alone. An early session already made exactly this mistake.",
-            "evidence": "inference from fastboot's name-based format list, applied to the naming documented in /home/altair/Projects/cwowdefu-p12/docs/02-device.md (\"/metadata is md_udc. The partition literally named metadata appears in no fstab. An early session erased the wrong one.\")"
+            "evidence": "inference from fastboot's name-based format list, applied to the naming documented in /home/altair/Projects/cwowdefu-p12w/docs/02-device.md (\"/metadata is md_udc. The partition literally named metadata appears in no fstab. An early session erased the wrong one.\")"
           },
           {
             "claim": "Q5 — CONFIRMED: vendor, vendor_boot and boot are all separate from system_a and are untouched by any system flash. vendor_a is a distinct logical partition inside super at sector 6987776 (raw 0x111400000, 631,328,768 B) and liblp never relocates it during a resize. boot_a (0x33200000, 64 MB) and vendor_boot_a are ordinary GPT partitions outside super entirely.",
@@ -478,7 +478,7 @@
           },
           {
             "claim": "Q5 — vendor_a is where ALL the load-bearing fixes live and none of them are in system_a: the fstab.mt8788 / fstab.mt6771 SELinux labels (the twelve-session root cause), ORIENTATION_0, and the pending debug.renderengine.backend=gles change. Keep work/vendor_or0.img flashed and do not touch vendor while swapping the GSI — one change per flash.",
-            "evidence": "/home/altair/Projects/cwowdefu-p12/docs/STATUS.md and docs/04-findings.md sections 1, 2, 3"
+            "evidence": "/home/altair/Projects/cwowdefu-p12w/docs/STATUS.md and docs/04-findings.md sections 1, 2, 3"
           },
           {
             "claim": "Q5 — vendor_boot_a (work/vendor_boot_noavb.img) is what makes the whole fastbootd route possible: it carries the first-stage ramdisk plus recovery and fastbootd. If you overwrite it you lose both your flash path and your /data wipe path in one step. Also preserve: system_b (stock system_other, the last stock Android artifact besides vendor), md_udc (real /metadata, VAB snapshot state), para (the BCB — your only reliable failure channel), and the untouchables nvram/nvdata/nvcfg/proinfo/protect*/seccfg/otp.",
@@ -494,15 +494,15 @@
           },
           {
             "claim": "Q6 — rollback procedure. If flashed via fastbootd: `fastboot flash system work/gsi_nouv.img` restores both content and geometry in one step, because ResizePartition shrinks back to 2,427,691,008 B and ShrinkPartition truncates extents from the end, returning system_a to exactly 4741584 sectors @2048. If flashed via mtkclient: restore the metadata first (`mtk wo 0x3c000000 0x100000 work/super_meta_pre.bin`), then `mtk wo 0x3C100000 0x90B3A000 work/gsi_nouv.img`. work/gsi_nouv.img is the exact currently-running image, 2,427,691,008 B.",
-            "evidence": "fastboot.cpp do_flash + liblp ShrinkPartition ; local stat of /home/altair/Projects/cwowdefu-p12/work/gsi_nouv.img ; docs/STATUS.md"
+            "evidence": "fastboot.cpp do_flash + liblp ShrinkPartition ; local stat of /home/altair/Projects/cwowdefu-p12w/work/gsi_nouv.img ; docs/STATUS.md"
           },
           {
             "claim": "Q6 — backup/super.bin (6,442,450,944 B, listed as trustworthy) is a STRUCTURAL fallback only, not a working-state fallback. It was read on 2026-08-23, before the SELinux label fix and before ORIENTATION_0, so restoring it gets you a consistent super that will NOT boot to a launcher. If you ever use it you must immediately re-flash work/vendor_or0.img and work/gsi_nouv.img on top.",
-            "evidence": "/home/altair/Projects/cwowdefu-p12/backup/super.bin timestamp 2026-08-23 18:51 ; docs/05-eliminated.md backup-integrity table ; docs/04-findings.md section 1"
+            "evidence": "/home/altair/Projects/cwowdefu-p12w/backup/super.bin timestamp 2026-08-23 18:51 ; docs/05-eliminated.md backup-integrity table ; docs/04-findings.md section 1"
           },
           {
             "claim": "Q6 — diagnosis before rollback: on a non-boot, read the BCB with `mtk ro 0x108000 0x80000 work/para_now.bin` then `od -A d -c -N 32` / `strings`. It is not a ring buffer, it survives a hang-then-force-off, and it is where init writes its reason (this is how init_user0_failed was found). That tells you whether to wipe /data or to roll back, and costs one read instead of one flash.",
-            "evidence": "/home/altair/Projects/cwowdefu-p12/docs/log/session-11.md:126-146"
+            "evidence": "/home/altair/Projects/cwowdefu-p12w/docs/log/session-11.md:126-146"
           },
           {
             "claim": "Preconditions specific to the fastbootd route on this device: LK refuses to flash below ~4.0 V (`fastboot getvar battery-voltage`); this is a Virtual A/B device so check `fastboot getvar snapshot-update-status` and issue `fastboot snapshot-update cancel` if it says merging (/ota/snapshots was empty as of session 11, so it should say none); and confirm `fastboot getvar is-logical:system_a` returns yes and `fastboot getvar current-slot` returns a before flashing 'system'.",
@@ -510,7 +510,7 @@
           },
           {
             "claim": "MisterZtr/LineageOS_gsi: EROFS variants are UNUSABLE on this tablet for two independent reasons. The repo's own release notes say EROFS \"Requires kernel 5.4+, and the corresponding fstab entries\" — this device is kernel 4.19.191 — and the vendor fstab has exactly one /system line and it says ext4, with no erofs entry to fall back to. Use LineageOS-*-VANILLA-EXT4-GSI.7z or GAPPS-EXT4.",
-            "evidence": "https://github.com/MisterZtr/LineageOS_gsi/releases (release body) ; /home/altair/Projects/cwowdefu-p12/work/fst.txt ; docs/02-device.md (kernel 4.19.191)"
+            "evidence": "https://github.com/MisterZtr/LineageOS_gsi/releases (release body) ; /home/altair/Projects/cwowdefu-p12w/work/fst.txt ; docs/02-device.md (kernel 4.19.191)"
           },
           {
             "claim": "MisterZtr sizes vs this device: VANILLA-EXT4 is ~2.5 GB uncompressed (922 MB as .7z) and GAPPS-EXT4 ~3.2 GB (1.2 GB as .7z). Both exceed the current system_a (2,427,691,008 B), so a resize is mandatory either way. VANILLA-EXT4 fits comfortably under the 3,478,126,592 B contiguous ceiling; GAPPS-EXT4 at 3.2 GB is within it only by ~40 MB if that figure means GiB — measure it with `7z l` before committing, because if it exceeds the ceiling the mtkclient raw route is off the table and fastbootd becomes mandatory.",

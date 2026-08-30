@@ -66,7 +66,7 @@ supplies the EMI/DRAM config for UFS). Automatic preloader matching is eMMC-only
 Always run with cwd = project root (`hwparam.json` lives there).
 
 ```bash
-timeout N nix shell nixpkgs#mtkclient --command sh -c 'cd /home/altair/Projects/cwowdefu-p12 && mtk <cmd> --preloader firmware/preloader_gfh.bin'
+timeout N nix shell nixpkgs#mtkclient --command sh -c 'cd /home/altair/Projects/cwowdefu-p12w && mtk <cmd> --preloader firmware/preloader_gfh.bin'
 ```
 
 Reads run ~30 MB/s (6 GB super ≈ 4 min). The DA session stays alive as long as USB stays plugged;

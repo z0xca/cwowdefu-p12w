@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -e
-cd /home/altair/Projects/cwowdefu-p12
+cd /home/altair/Projects/cwowdefu-p12w
 SRC=work/vendor_a_nofbe.img
 DST=work/vendor_a_adb.img
 OLD='persist.sys.usb.config=none'

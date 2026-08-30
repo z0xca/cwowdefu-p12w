@@ -2,7 +2,7 @@
 # Auto-dump preloader from SRAM via plstage + stage2 memread.
 # FRESHNESS-AWARE: only fires after the device has been ABSENT from USB
 # and then reappears (i.e., a genuine unplug->replug cycle by the user).
-cd /home/altair/Projects/cwowdefu-p12 || exit 1
+cd /home/altair/Projects/cwowdefu-p12w || exit 1
 LOG=logs/auto_dump.log
 
 log() { echo "[$(date +%H:%M:%S)] $*" >> "$LOG"; }
@@ -40,7 +40,7 @@ while [ "$attempt" -lt 20 ]; do
   sleep 1
 
   : > logs/plstage_auto.log
-  timeout 90 nix shell nixpkgs#mtkclient --command sh -c 'cd /home/altair/Projects/cwowdefu-p12 && mtk plstage' >> logs/plstage_auto.log 2>&1
+  timeout 90 nix shell nixpkgs#mtkclient --command sh -c 'cd /home/altair/Projects/cwowdefu-p12w && mtk plstage' >> logs/plstage_auto.log 2>&1
   rc=$?
   log "plstage rc=$rc"
   if ! grep -qE 'Successfully loaded stage2|Jumping.*ok' logs/plstage_auto.log; then
@@ -52,7 +52,7 @@ while [ "$attempt" -lt 20 ]; do
 
   sleep 2   # let payload re-enumerate
 
-  timeout 60 nix shell nixpkgs#mtkclient --command sh -c 'cd /home/altair/Projects/cwowdefu-p12 && stage2 memread 0x200000 0x40 --filename firmware/preloader_hdr.bin' >> logs/stage2_auto.log 2>&1
+  timeout 60 nix shell nixpkgs#mtkclient --command sh -c 'cd /home/altair/Projects/cwowdefu-p12w && stage2 memread 0x200000 0x40 --filename firmware/preloader_hdr.bin' >> logs/stage2_auto.log 2>&1
   log "hdr rc=$?"
   magic=$(od -An -tx1 -N4 firmware/preloader_hdr.bin 2>/dev/null | tr -d ' \n')
   len=$(od -An -tu4 -j32 -N4 firmware/preloader_hdr.bin 2>/dev/null | tr -d ' ')
@@ -64,7 +64,7 @@ while [ "$attempt" -lt 20 ]; do
   fi
 
   log "dumping $len bytes from 0x200000"
-  timeout 300 nix shell nixpkgs#mtkclient --command sh -c "cd /home/altair/Projects/cwowdefu-p12 && stage2 memread 0x200000 $len --filename firmware/preloader_ram.bin" >> logs/stage2_auto.log 2>&1
+  timeout 300 nix shell nixpkgs#mtkclient --command sh -c "cd /home/altair/Projects/cwowdefu-p12w && stage2 memread 0x200000 $len --filename firmware/preloader_ram.bin" >> logs/stage2_auto.log 2>&1
   rc=$?
   sz=$(stat -c%s firmware/preloader_ram.bin 2>/dev/null || echo 0)
   magic=$(od -An -tx1 -N4 firmware/preloader_ram.bin 2>/dev/null | tr -d ' \n')

@@ -2,7 +2,7 @@
 # PATH A (sepolicy patch): flash boot_forceboot.img to boot_a via mtkclient DA.
 # diet_boot = force_normal_boot=1, no permissive.
 # Listener pattern: wait for unplug, then arm mtk fresh.
-cd /home/altair/Projects/cwowdefu-p12 || exit 1
+cd /home/altair/Projects/cwowdefu-p12w || exit 1
 LOG=logs/auto_dump.log
 log() { echo "[$(date +%H:%M:%S)] $*" >> "$LOG"; }
 present() {

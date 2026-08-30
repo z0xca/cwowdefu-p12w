@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Test our SRAM-dumped preloader against the device:
 # fresh replug window -> mtk printgpt --preloader firmware/preloader_gfh.bin
-cd /home/altair/Projects/cwowdefu-p12 || exit 1
+cd /home/altair/Projects/cwowdefu-p12w || exit 1
 LOG=logs/auto_dump.log
 log() { echo "[$(date +%H:%M:%S)] $*" >> "$LOG"; }
 present() {
@@ -23,7 +23,7 @@ while true; do
   present || continue
   log "FRESH window: running printgpt with dumped preloader"
   : > logs/printgpt_preloader.log
-  timeout 120 nix shell nixpkgs#mtkclient --command sh -c 'cd /home/altair/Projects/cwowdefu-p12 && mtk printgpt --preloader firmware/preloader_gfh.bin' >> logs/printgpt_preloader.log 2>&1
+  timeout 120 nix shell nixpkgs#mtkclient --command sh -c 'cd /home/altair/Projects/cwowdefu-p12w && mtk printgpt --preloader firmware/preloader_gfh.bin' >> logs/printgpt_preloader.log 2>&1
   rc=$?
   log "printgpt rc=$rc"
   if grep -qE 'GPT Table|vbmeta_a' logs/printgpt_preloader.log; then

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Capture kernel ramoops console buffer from DRAM (survives warm reboots).
 # Chain: fresh window -> plstage (stage2 payload) -> memread 0x54410000 0xE0000
-cd /home/altair/Projects/cwowdefu-p12 || exit 1
+cd /home/altair/Projects/cwowdefu-p12w || exit 1
 MTK=/nix/store/15rf4ljxz2jrhxg30hn00dmka83il4sc-mtkclient-2.1.4.1/bin
 LOG=logs/auto_dump.log
 log() { echo "[$(date +%H:%M:%S)] $*" >> "$LOG"; }
@@ -23,7 +23,7 @@ while true; do
   while ! present && [ "$n" -lt 360 ]; do sleep 2; n=$((n+1)); done
   present || continue
   log "FRESH window: plstage + ramoops memread"
-  timeout 60 nix shell nixpkgs#mtkclient --command sh -c "cd /home/altair/Projects/cwowdefu-p12 && mtk plstage" >> logs/ramoops_run.log 2>&1
+  timeout 60 nix shell nixpkgs#mtkclient --command sh -c "cd /home/altair/Projects/cwowdefu-p12w && mtk plstage" >> logs/ramoops_run.log 2>&1
   log "plstage rc=$?"
   sleep 1
   : > logs/stage2_ramoops.log

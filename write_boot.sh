@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Waits for unplug, THEN arms boot write of adb-enabled boot image.
-cd /home/altair/Projects/cwowdefu-p12 || exit 1
+cd /home/altair/Projects/cwowdefu-p12w || exit 1
 LOG=logs/auto_dump.log
 log() { echo "[$(date +%H:%M:%S)] $*" >> "$LOG"; }
 present() {
@@ -14,5 +14,5 @@ present() {
 log "boot-write: waiting for unplug..."
 while present; do sleep 3; done
 log "boot-write: arming mtk w boot"
-timeout 600 nix shell nixpkgs#mtkclient --command sh -c "cd /home/altair/Projects/cwowdefu-p12 && mtk w boot work/bootmod/boot_adb.img --preloader firmware/preloader_gfh.bin" >> logs/boot_write.log 2>&1
+timeout 600 nix shell nixpkgs#mtkclient --command sh -c "cd /home/altair/Projects/cwowdefu-p12w && mtk w boot work/bootmod/boot_adb.img --preloader firmware/preloader_gfh.bin" >> logs/boot_write.log 2>&1
 log "boot-write rc=$?"

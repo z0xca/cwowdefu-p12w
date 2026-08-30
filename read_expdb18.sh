@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Waits for unplug, THEN arms expdb read (strict listen-first).
-cd /home/altair/Projects/cwowdefu-p12 || exit 1
+cd /home/altair/Projects/cwowdefu-p12w || exit 1
 LOG=logs/auto_dump.log
 log() { echo "[$(date +%H:%M:%S)] $*" >> "$LOG"; }
 present() {
@@ -14,5 +14,5 @@ present() {
 log "expdb2: waiting for unplug..."
 while present; do sleep 3; done
 log "expdb2: arming mtk r expdb"
-timeout 600 nix shell nixpkgs#mtkclient --command sh -c "cd /home/altair/Projects/cwowdefu-p12 && mtk r expdb work/expdb18.bin --preloader firmware/preloader_gfh.bin" >> logs/expdb_read2.log 2>&1
+timeout 600 nix shell nixpkgs#mtkclient --command sh -c "cd /home/altair/Projects/cwowdefu-p12w && mtk r expdb work/expdb18.bin --preloader firmware/preloader_gfh.bin" >> logs/expdb_read2.log 2>&1
 log "expdb2 rc=$?"

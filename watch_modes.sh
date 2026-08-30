@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Catch fastbootd/recovery-adb/fastboot during a normal boot attempt.
-cd /home/altair/Projects/cwowdefu-p12 || exit 1
+cd /home/altair/Projects/cwowdefu-p12w || exit 1
 > work/fastbootd_watch.log
 for i in $(seq 1 80); do
   for d in /sys/bus/usb/devices/*/; do

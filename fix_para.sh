@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Waits for unplug, THEN restores para partition (clears stuck boot-recovery flag).
-cd /home/altair/Projects/cwowdefu-p12 || exit 1
+cd /home/altair/Projects/cwowdefu-p12w || exit 1
 LOG=logs/auto_dump.log
 log() { echo "[$(date +%H:%M:%S)] $*" >> "$LOG"; }
 present() {
@@ -14,5 +14,5 @@ present() {
 log "para-fix: waiting for unplug..."
 while present; do sleep 3; done
 log "para-fix: arming mtk w para"
-timeout 600 nix shell nixpkgs#mtkclient --command sh -c "cd /home/altair/Projects/cwowdefu-p12 && mtk w para backup/para.bin --preloader firmware/preloader_gfh.bin" >> logs/para_write.log 2>&1
+timeout 600 nix shell nixpkgs#mtkclient --command sh -c "cd /home/altair/Projects/cwowdefu-p12w && mtk w para backup/para.bin --preloader firmware/preloader_gfh.bin" >> logs/para_write.log 2>&1
 log "para-write rc=$?"

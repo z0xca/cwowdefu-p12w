@@ -73,8 +73,8 @@ Stale windows (>~1 min old) ALWAYS fail handshake ("Handshake failed, retrying..
   "Please disconnect, start mtkclient and reconnect." and rc=0. (plstage/memread are immune.)
 - ALWAYS pass `--preloader firmware/preloader_gfh.bin` (our SRAM dump; supplies EMI/DRAM config for UFS).
   Automatic preloader matching is eMMC-only and never works on UFS.
-- ALWAYS run with cwd=/home/altair/Projects/cwowdefu-p12 (hwparam.json lives there).
-- Invocation pattern: `timeout N nix shell nixpkgs#mtkclient --command sh -c 'cd /home/altair/Projects/cwowdefu-p12 && mtk <cmd> --preloader firmware/preloader_gfh.bin'`
+- ALWAYS run with cwd=/home/altair/Projects/cwowdefu-p12w (hwparam.json lives there).
+- Invocation pattern: `timeout N nix shell nixpkgs#mtkclient --command sh -c 'cd /home/altair/Projects/cwowdefu-p12w && mtk <cmd> --preloader firmware/preloader_gfh.bin'`
 - Reads run ~30 MB/s. 6GB super took ~4 min. DA session stays alive as long as USB stays plugged;
   when client exits, tablet reboots (back into GSI half-boot = 0e8d:20ff "GMS on ARM64").
 

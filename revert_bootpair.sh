@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Revert boot_a + vendor_boot_a to the pair that was live when the device
 # last reached USB gadget config (0e8d:20ff "Phh-Treble Go").
-cd /home/altair/Projects/cwowdefu-p12 || exit 1
+cd /home/altair/Projects/cwowdefu-p12w || exit 1
 LOG=logs/auto_dump.log
 log() { echo "[$(date +%H:%M:%S)] $*" >> "$LOG"; }
 present() {

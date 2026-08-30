@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Writes the adb-enabled vendor into super's vendor_a extent (absolute offset).
-cd /home/altair/Projects/cwowdefu-p12 || exit 1
+cd /home/altair/Projects/cwowdefu-p12w || exit 1
 LOG=logs/auto_dump.log
 log() { echo "[$(date +%H:%M:%S)] $*" >> "$LOG"; }
 present() {
