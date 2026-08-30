@@ -230,3 +230,54 @@ rollback. One flash settles it.
   images offline. See the warning in [01-access.md](01-access.md).
 - `vendor_a` is a *logical* partition inside `super`, mapped as `dm-1`. That is why raw writes go to
   `super` at offset `0x111400000`.
+
+---
+
+## 8. Android 14 is impossible on this tablet — TEE Root of Trust (session 14)
+
+**Verdict: Android 13 is the ceiling.** Not a build-quality problem, not fixable by GSI choice.
+
+### The chain, measured end to end
+
+```
+bootloader unlocked  ->  verifiedbootstate=orange, and AVB disabled so LK measures nothing
+  -> keymaster HAL sends an empty/unverifiable Root of Trust to the TEE
+  -> TEE: "ERR KEYMASTER:root_of_trust_verify:277: Invalid Root of Trust. Device might be compromised"
+  -> TEE: "ERR KEYMASTER:import_key:988: Not configured"
+  -> keymaster@4.1 HAL runs (pid 800) but NEVER REGISTERS with hwservicemanager
+  -> keystore2 has no KeyMint  ->  Error::Km(r#KEYMINT_NOT_CONFIGURED)
+  -> LockSettingsService.migrateUserToSpWithBoundKeysLocked -> createSyntheticPasswordBlob fails
+  -> FATAL EXCEPTION IN SYSTEM PROCESS -> zygote restarts it -> permanent crash loop
+```
+
+### Why 12 and 13 survive and 14 does not
+
+`services.jar`, checked with `strings`:
+
+| Image | `migrateUserToSpWithBoundKeys` |
+|---|---|
+| A12 phh (works) | **0** |
+| A13 LineageOS 20 | **0** |
+| A14 LineageOS 21 | **1** |
+
+Android 14 requires the lockscreen synthetic password to be **bound to a Keystore key**. A12/A13
+ask, tolerate refusal, and continue. This is one bug with two severities — on A12 it only breaks
+setting a lock screen (a well-known phh-treble complaint, e.g. phhusson issues #2104 and #2321,
+both unresolved); on A14 it kills the boot.
+
+### Everything that was tried and did NOT work
+
+| Attempt | Result |
+|---|---|
+| VNDK v31 missing | **Not the problem at all.** linkerconfig falls back permissively; 54 HALs served, SF/zygote/vold/adb all up on A14. |
+| `-vndklite` variant | **Broken image** — ships no `com.android.runtime.apex`, so init cannot find linkerconfig. Bootloops before anything else. Use the main build. |
+| Fill the empty ROT properties | Added `androidboot.vbmeta.device_state`, `.digest`, `.avb_version`, `veritymode` to the boot cmdline. Properties took effect; **TEE still rejected**. Therefore the TEE validates digest *content*, not just form — and no correct digest exists for modified unsigned images. |
+| Spoof `verifiedbootstate=green` + `device_state=locked` | **Worse — device boots straight to fastboot.** First-stage init sees a "verified/locked" claim the vbmeta contradicts and refuses. Reverted. |
+| Enrol a custom AVB key (the "add a key to BIOS" idea) | LK *does* have the machinery (`oem_avb_key`, `vbmeta_avb_key`, `avb_hal_verify_public_key`, "Cannot get custom public key"), but **`avb_custom_key` is unsupported (0 hits)** and the `oemkeystore` partition **does not exist in this device's GPT**. Would also require locking the bootloader, and the TEE's RPMB state is likely damaged from the original brick anyway. |
+| Patch `services.jar` to delete the requirement | Feasible — apktool is available and `services.jar` is **not dexpreopted**, so a patched dex takes effect. Rejected on cost/benefit: hours of dex surgery, and keystore stays dead underneath (no lockscreen, no attestation, further crashes likely). |
+
+### Retired (again) and corrected
+
+Session 13 declared "the TEE is broken" **disproven**. That was wrong. The TEE genuinely does reject
+the Root of Trust — it simply was not what blocked the Android 12 boot. Both statements are true:
+the A12 hang was the unlabeled fstab, *and* the TEE has a real, permanent Root-of-Trust failure.
