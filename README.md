@@ -1,5 +1,8 @@
 # Cwowdefu P12W — a bricked MediaTek tablet with no stock firmware
 
+> [!NOTE]
+> I vibe coded this. It works for me. I do not support it.
+
 The previous owner bricked this tablet in 2023. They erased partitions in fastboot during a root
 attempt, and they made no backup. No stock firmware for this board exists online. The TWRP trees
 for related devices hold no `system` image and no `vendor_boot` image.
